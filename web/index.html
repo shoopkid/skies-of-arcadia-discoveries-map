@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Skies of Arcadia Discoveries Map</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #1e2630;
+      --hull: #141b24;
+      --hull-deep: #0e141b;
+      --hull-hover: rgba(207, 167, 90, 0.13);
+      --brass: #cfa75a;
+      --brass-bright: #ecd29b;
+      --brass-dim: rgba(207, 167, 90, 0.36);
+      --brass-faint: rgba(207, 167, 90, 0.16);
+      --ivory: #eff3f7;
+      --muted: #9aa8b8;
+      --gold: #e0b34c;
+      --pin-red: #c93b3b;
+      --pin-green: #267d4b;
+      --amethyst: #d97ef0;
+      --sage: #5fb87c;
+      --sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg);
+      font-family: var(--sans); color: var(--ivory); user-select: none;
+    }
+
+    /* 30/70 Split Layout */
+    #app { display: flex; width: 100vw; height: 100dvh; overflow: hidden; }
+
+    /* Left 30% Warm Walnut & Brass Guide Sidebar */
+    #sidebar {
+      width: 30%; min-width: 332px; max-width: 440px; height: 100%;
+      flex-shrink: 0; z-index: 30;
+      background: var(--hull); border-right: 1px solid var(--brass-dim);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.24s ease, margin-left 0.24s ease;
+    }
+    #sidebar.collapsed { margin-left: -440px; }
+
+    .sb-top {
+      padding: 14px 16px 12px;
+      background: linear-gradient(180deg, rgba(207,167,90,0.11) 0%, rgba(0,0,0,0) 100%);
+      border-bottom: 1px solid var(--brass-dim);
+    }
+    .sb-brand {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sb-title {
+      font-size: 16px; font-weight: 700; letter-spacing: 0.1px; color: var(--brass-bright);
+    }
+    .sb-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    #load-status { font-size: 12px; color: var(--muted); font-weight: 600; }
+    #sb-close-mobile {
+      display: none; background: var(--hull-deep); border: 1px solid var(--brass-dim);
+      color: var(--brass-bright); border-radius: 4px; width: 34px; height: 34px;
+      font-size: 20px; line-height: 1; cursor: pointer; align-items: center; justify-content: center;
+    }
+
+    .search-wrap { position: relative; }
+    #search-input {
+      width: 100%; background: var(--hull-deep); border: 1px solid rgba(207,167,90,0.3);
+      border-radius: 4px; padding: 9px 32px 9px 11px; color: var(--ivory); font-size: 14px;
+      outline: none; font-family: var(--sans); user-select: text;
+    }
+    #search-input::placeholder { color: #837563; }
+    #search-input:focus { border-color: var(--brass-bright); }
+    #search-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-size: 19px; width: 28px; height: 28px; display: none;
+    }
+    #search-clear:hover { color: var(--brass-bright); }
+
+    /* Filters Panel */
+    .sb-filters {
+      padding: 11px 16px 10px; border-bottom: 1px solid var(--brass-dim);
+      display: flex; flex-direction: column; gap: 9px; flex-shrink: 0;
+      background: rgba(14, 20, 27, 0.6);
+    }
+    .filter-row { display: flex; flex-direction: column; gap: 4px; }
+    .sec-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.9px; color: var(--brass);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .seg-bar { display: grid; gap: 4px; }
+    .seg-3 { grid-template-columns: repeat(3, 1fr); }
+    .seg-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-btn {
+      background: var(--hull-deep); color: var(--muted);
+      border: 1px solid var(--brass-faint); border-radius: 3px;
+      padding: 6px 4px; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.13s ease; text-align: center; min-height: 30px;
+    }
+    .seg-btn:hover { color: var(--ivory); border-color: var(--brass-dim); }
+    .seg-btn.active {
+      background: rgba(207, 167, 90, 0.24); color: var(--brass-bright);
+      border-color: var(--brass-bright);
+    }
+
+    .map-toggles {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding-top: 2px;
+    }
+    .chk-inline {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12.5px; color: var(--ivory); cursor: pointer; min-height: 26px;
+    }
+    .chk-inline input { accent-color: var(--brass); width: 15px; height: 15px; cursor: pointer; margin: 0; flex-shrink: 0; }
+
+    /* Progress Tracker Bar */
+    .progress-wrap {
+      padding: 9px 16px 8px; border-bottom: 1px solid var(--brass-faint);
+      display: flex; flex-direction: column; gap: 5px; flex-shrink: 0;
+      background: rgba(207, 167, 90, 0.05);
+    }
+    .progress-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12px;
+    }
+    .progress-stats { display: flex; align-items: center; gap: 8px; }
+    #found-count { color: var(--sage); font-weight: 700; }
+    #results-count { color: var(--brass-bright); font-weight: 600; }
+    .mini-link {
+      background: none; border: none; color: var(--muted); font-size: 11.5px;
+      cursor: pointer; padding: 0; text-decoration: underline;
+    }
+    .mini-link:hover { color: var(--brass-bright); }
+    .progress-track {
+      height: 5px; border-radius: 3px; background: var(--hull-deep);
+      border: 1px solid var(--brass-faint); overflow: hidden;
+    }
+    #progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #4da368, #7fd89b);
+      transition: width 0.25s ease;
+    }
+
+    /* Scrollable Discovery Guide List */
+    #disc-list {
+      flex: 1; overflow-y: auto; padding: 6px 10px 18px;
+      display: flex; flex-direction: column; gap: 3px;
+      -webkit-overflow-scrolling: touch;
+    }
+    #disc-list::-webkit-scrollbar { width: 6px; }
+    #disc-list::-webkit-scrollbar-thumb { background: var(--brass-dim); border-radius: 3px; }
+
+    .disc-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 9px; border-radius: 4px; cursor: pointer; min-height: 40px;
+      border: 1px solid transparent; transition: background 0.12s ease, border-color 0.12s ease, opacity 0.15s ease;
+    }
+    .disc-row:hover { background: var(--hull-hover); border-color: var(--brass-dim); }
+    .disc-row.active {
+      background: rgba(207, 167, 90, 0.22); border-color: var(--brass-bright);
+    }
+    .disc-row.found { opacity: 0.58; }
+    .disc-row.found .disc-name { text-decoration: line-through; color: var(--muted); }
+    .disc-left {
+      display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;
+    }
+    .row-found-chk {
+      accent-color: var(--sage); width: 16px; height: 16px; cursor: pointer;
+      margin: 0; flex-shrink: 0;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot-disc, .dot-wand { background: var(--pin-red); }
+    .disc-row.found .dot { background: var(--pin-green); }
+    .disc-num {
+      font-size: 12.5px; font-weight: 700; color: var(--brass-bright);
+      min-width: 28px; flex-shrink: 0;
+    }
+    .disc-name {
+      font-size: 13.5px; font-weight: 500; color: var(--ivory);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .disc-badges { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .pill {
+      font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 2px;
+    }
+    .pill-wand { background: rgba(185,103,214,0.2); color: #ebc6f8; border: 1px solid rgba(185,103,214,0.45); }
+    .pill-hid { background: rgba(169,155,134,0.16); color: #dfd4c3; border: 1px solid rgba(169,155,134,0.42); }
+    .pill-gc { background: rgba(168,120,215,0.22); color: #e2c9f7; border: 1px solid rgba(168,120,215,0.5); }
+    .pill-found { background: rgba(95,184,124,0.2); color: #9de5b4; border: 1px solid rgba(95,184,124,0.48); }
+    .disc-sky { font-size: 11.5px; color: var(--muted); min-width: 34px; text-align: right; flex-shrink: 0; }
+
+    /* Right 70% Map Stage */
+    #map-stage {
+      flex: 1; position: relative; height: 100%; overflow: hidden;
+      background: #252e38;
+    }
+    #canvas-wrap {
+      position: absolute; inset: 0; cursor: grab;
+      touch-action: none;
+    }
+    #canvas-wrap.grabbing { cursor: grabbing; }
+    #towns-layer {
+      position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+      z-index: 8; display: none;
+    }
+    body.show-towns #towns-layer { display: block; }
+    .town-banner {
+      position: absolute; transform: translate(-50%, -50%);
+      background: url('data/map-label.png') center / 100% 100% no-repeat;
+      color: #000000; padding: 4px 16px 5px 18px;
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+      opacity: 0.92; pointer-events: none;
+    }
+
+    #pins-layer {
+      position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 12;
+      --pin-w: 22px; --pin-h: 28px; --pin-fs: 9.5px;
+    }
+
+    /* Teardrop Map Pins (Bottom Tip Anchored Directly on Exact Discovery Coordinate) */
+    .map-pin {
+      position: absolute; transform: translate(-50%, -100%);
+      transform-origin: 50% 100%;
+      width: var(--pin-w); height: var(--pin-h);
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; cursor: pointer;
+      transition: transform 0.13s ease, filter 0.13s ease, opacity 0.15s ease;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+    }
+    /* Generous invisible touch hit area without visually enlarging the pin */
+    .map-pin::after {
+      content: ''; position: absolute; inset: -6px;
+    }
+    .map-pin .pin-svg {
+      width: 100%; height: 100%; display: block; overflow: visible;
+    }
+    .map-pin .pin-num {
+      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%);
+      font-size: var(--pin-fs); font-weight: 700; line-height: 1;
+      pointer-events: none;
+    }
+    .map-pin .pin-shape { fill: var(--pin-red); stroke: #ffffff; stroke-width: 1.8; }
+    .map-pin .pin-num { color: #ffffff; }
+    .map-pin.found { opacity: 0.85; }
+    .map-pin.found .pin-shape { fill: var(--pin-green) !important; stroke: #ffffff !important; }
+    .map-pin.found .pin-num { color: #ffffff !important; }
+    .map-pin:hover, .map-pin.hovered {
+      transform: translate(-50%, -100%) scale(1.26);
+      opacity: 1; z-index: 25;
+      filter: drop-shadow(0 0 5px rgba(236, 210, 155, 0.85)) drop-shadow(0 3px 8px rgba(0,0,0,0.85));
+    }
+    .map-pin.selected {
+      transform: translate(-50%, -100%) scale(1.34);
+      opacity: 1; z-index: 30;
+      filter: drop-shadow(0 0 6px #ffffff) drop-shadow(0 0 12px rgba(236, 210, 155, 0.95));
+    }
+
+    .pin-lbl {
+      position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+      margin-bottom: 4px; padding: 2px 6px; border-radius: 2px;
+      background: rgba(20, 27, 36, 0.94); border: 1px solid rgba(207, 167, 90, 0.5);
+      color: var(--ivory); font-size: 11.5px; font-weight: 600;
+      white-space: nowrap; pointer-events: none; display: none;
+    }
+    body.show-labels .pin-lbl { display: block; }
+    .map-pin:hover .pin-lbl, .map-pin.selected .pin-lbl { display: block; }
+
+    /* Hover Tooltip (Desktop) */
+    #pin-tooltip {
+      position: fixed; z-index: 45; pointer-events: none; display: none;
+      background: rgba(18, 25, 34, 0.96); border: 1px solid var(--brass);
+      border-radius: 3px; padding: 6px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      font-size: 12.5px; color: var(--ivory); white-space: nowrap;
+    }
+    #pin-tooltip .tt-title { font-weight: 700; color: var(--brass-bright); }
+    #pin-tooltip .tt-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Sidebar Toggle Button */
+    #toggle-sidebar {
+      position: absolute; top: 12px; left: 12px; z-index: 25;
+      background: rgba(20, 27, 36, 0.94); color: var(--brass-bright);
+      border: 1px solid var(--brass-dim); border-radius: 4px;
+      padding: 8px 12px; min-height: 40px; cursor: pointer;
+      font-size: 14px; font-weight: 600; font-family: var(--sans);
+      display: inline-flex; align-items: center; gap: 7px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.48);
+    }
+    #toggle-sidebar:hover { border-color: var(--brass-bright); color: #fff; }
+    .toggle-txt { display: none; }
+
+    /* Discovery Detail Card (Top-Right Desktop / Bottom-Sheet Mobile) */
+    #info-card {
+      position: absolute; top: 12px; right: 12px; width: 348px; max-width: calc(100% - 24px);
+      max-height: calc(100dvh - 88px); overflow-y: auto; z-index: 28;
+      background: rgba(20, 27, 36, 0.97); border: 1px solid var(--brass); border-radius: 5px;
+      padding: 16px 17px;
+      box-shadow: inset 0 0 0 1px var(--brass-faint), 0 14px 40px rgba(0,0,0,0.65);
+      display: none;
+    }
+    #info-art-wrap {
+      display: none; justify-content: center; align-items: center;
+      margin: 4px 0 12px;
+    }
+    #info-art {
+      width: 204px; height: 204px; object-fit: contain; display: block;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.68));
+    }
+    .sheet-handle {
+      display: none; width: 38px; height: 4px; border-radius: 2px;
+      background: var(--brass-dim); margin: -4px auto 10px;
+    }
+    #info-close {
+      position: absolute; top: 8px; right: 10px; background: none; border: none;
+      color: var(--muted); cursor: pointer; font-size: 22px; width: 34px; height: 34px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #info-close:hover { color: var(--brass-bright); }
+    #info-title {
+      margin: 0 0 10px; font-size: 17.5px; font-weight: 700;
+      color: var(--brass-bright); display: flex; align-items: center; gap: 8px; padding-right: 30px;
+    }
+    .info-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
+    .info-chip {
+      font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 2px;
+      background: rgba(207,167,90,0.12); color: var(--ivory); border: 1px solid var(--brass-dim);
+    }
+    #info-desc {
+      font-size: 13.5px; line-height: 1.58; color: var(--ivory);
+      background: var(--hull-deep); border: 1px solid var(--brass-faint);
+      border-left: 2px solid var(--brass); border-radius: 3px;
+      padding: 10px 12px; margin-bottom: 10px; display: none; user-select: text;
+      white-space: pre-line;
+    }
+    #info-sell {
+      display: none; flex-direction: column; gap: 5px;
+      font-size: 13px; padding: 8px 11px; margin-bottom: 10px; border-radius: 3px;
+      background: rgba(207, 167, 90, 0.13); border: 1px solid var(--brass-dim);
+    }
+    .sell-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #info-sell .sell-lbl { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; }
+    #info-sell .sell-val { color: var(--brass-bright); font-weight: 700; font-size: 14px; }
+    #info-sell .sell-val-late { color: var(--ivory); font-weight: 600; font-size: 13px; }
+    #info-notes {
+      font-size: 13px; line-height: 1.5; color: #e2d8c5;
+      background: var(--hull-deep); border-left: 2px solid var(--brass);
+      padding: 8px 10px; margin-bottom: 11px; display: none;
+    }
+    .info-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .info-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--brass-faint);
+    }
+    .info-nav button { flex: 0 0 auto; padding: 6px 12px; min-height: 34px; font-size: 12.5px; }
+    #info-nav-pos { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    /* Backup / Restore Progress Modal */
+    #backup-modal {
+      display: none; position: fixed; inset: 0; z-index: 60;
+      background: rgba(8, 12, 18, 0.72); align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    #backup-modal.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 400px; background: var(--hull);
+      border: 1px solid var(--brass); border-radius: 6px; padding: 18px 18px 16px;
+      box-shadow: inset 0 0 0 1px var(--brass-faint), 0 18px 48px rgba(0,0,0,0.72);
+      position: relative;
+    }
+    .modal-title { margin: 0 0 6px; font-size: 16.5px; font-weight: 700; color: var(--brass-bright); }
+    .modal-sub { margin: 0 0 13px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .modal-close {
+      position: absolute; top: 10px; right: 10px; background: none; border: none;
+      color: var(--muted); font-size: 22px; width: 34px; height: 34px; cursor: pointer;
+    }
+    .modal-close:hover { color: var(--brass-bright); }
+    .modal-field { display: flex; gap: 6px; margin-bottom: 12px; }
+    .modal-field input {
+      flex: 1; background: var(--hull-deep); border: 1px solid var(--brass-dim);
+      border-radius: 4px; padding: 8px 10px; color: var(--ivory); font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; user-select: text; outline: none;
+    }
+    .modal-field input:focus { border-color: var(--brass-bright); }
+    #backup-msg { font-size: 12.5px; min-height: 18px; color: var(--sage); font-weight: 600; }
+    button.ui-btn {
+      background: var(--hull-deep); color: var(--ivory);
+      border: 1px solid rgba(207,167,90,0.32); border-radius: 4px;
+      padding: 8px 10px; min-height: 36px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.13s ease; font-family: var(--sans);
+    }
+    button.ui-btn:hover { background: var(--hull-hover); border-color: var(--brass-bright); color: #fff; }
+    button.ui-btn.found-on {
+      background: rgba(95, 184, 124, 0.22); border-color: var(--sage); color: #a7ebc0;
+    }
+    .info-actions button { flex: 1 1 auto; }
+
+    /* Bottom-Right Zoom Controls */
+    #zoom-controls {
+      position: absolute; bottom: 16px; right: 16px; z-index: 22;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    #zoom-controls button {
+      width: 42px; height: 42px; padding: 0; font-size: 18px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(20, 27, 36, 0.94); border: 1px solid var(--brass-dim);
+      color: var(--brass-bright); border-radius: 5px; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.52);
+    }
+    #zoom-controls button:hover { border-color: var(--brass-bright); background: #212e3d; color: #fff; }
+    #zoom-controls button.fit-btn { font-size: 11px; letter-spacing: 0.4px; }
+
+    /* Bottom-Left Map Legend */
+    #map-legend {
+      position: absolute; bottom: 16px; left: 16px; z-index: 15;
+      background: rgba(20, 27, 36, 0.9); border: 1px solid var(--brass-faint);
+      border-radius: 4px; padding: 6px 11px; font-size: 12px; color: var(--muted);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; color: var(--ivory); }
+    .leg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .leg-dot.unfound { background: var(--pin-red); border: 1.5px solid #ffffff; }
+    .leg-dot.found { background: var(--pin-green); border: 1.5px solid #ffffff; }
+
+    /* Loading Bar & Pill */
+    #loader-bar { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 100; background: rgba(207,167,90,0.12); }
+    #loader-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--brass), var(--brass-bright)); transition: width 0.2s ease, opacity 0.5s ease; }
+    #loading-pill {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 90;
+      background: rgba(20, 27, 36, 0.96); border: 1px solid var(--brass); border-radius: 4px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+      padding: 10px 22px; font-size: 13.5px; font-weight: 600; color: var(--brass-bright);
+      display: flex; align-items: center; gap: 10px; transition: opacity 0.45s ease; pointer-events: none;
+    }
+    .spin-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid var(--brass); border-top-color: transparent;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Mobile / Touch Companion Layout */
+    #mobile-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.52); z-index: 29;
+    }
+    @media (max-width: 820px) {
+      #sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        width: 86vw; min-width: 0; max-width: 370px;
+        margin-left: 0 !important; transform: translateX(0);
+        box-shadow: 12px 0 36px rgba(0,0,0,0.7);
+      }
+      #sidebar.collapsed { transform: translateX(-105%); }
+      #sidebar:not(.collapsed) ~ #mobile-backdrop { display: block; }
+      #sb-close-mobile { display: inline-flex; }
+      .toggle-txt { display: inline; }
+      #map-legend { display: none; }
+      .seg-btn { min-height: 36px; font-size: 12.5px; }
+      .disc-row { min-height: 46px; padding: 10px 10px; }
+      .row-found-chk { width: 20px; height: 20px; }
+      button.ui-btn { min-height: 42px; font-size: 13px; }
+      #zoom-controls button { width: 44px; height: 44px; }
+      #info-card {
+        top: auto; bottom: 0; left: 0; right: 0;
+        width: 100%; max-width: 100%;
+        border-radius: 12px 12px 0 0; border-bottom: none; border-left: none; border-right: none;
+        padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        max-height: 54dvh; overflow-y: auto;
+      }
+      .sheet-handle { display: block; }
+      #info-art { width: 156px; height: 156px; }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="loader-bar"><div id="loader-fill"></div></div>
+
+  <div id="app">
+    <!-- Left 30% Discoveries Guide Sidebar -->
+    <aside id="sidebar">
+      <div class="sb-top">
+        <div class="sb-brand">
+          <span class="sb-title">Skies of Arcadia Discoveries Map</span>
+          <span class="sb-top-right">
+            <span id="load-status">Loading…</span>
+            <button id="sb-close-mobile" title="Close Drawer">×</button>
+          </span>
+        </div>
+        <div class="search-wrap">
+          <input type="text" id="search-input" placeholder="Search discoveries by name, #number..." autocomplete="off" />
+          <button id="search-clear" title="Clear search">×</button>
+        </div>
+      </div>
+
+      <div class="sb-filters">
+        <div class="filter-row">
+          <div class="sec-label"><span>Discovery Type</span></div>
+          <div class="seg-bar seg-3" id="type-bar">
+            <button class="seg-btn active" data-type="all">All</button>
+            <button class="seg-btn" data-type="discovery">Static</button>
+            <button class="seg-btn" data-type="wandering">Wandering</button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="sec-label"><span>Sky Altitude</span></div>
+          <div class="seg-bar seg-4" id="alt-bar">
+            <button class="seg-btn active" data-alt="all">All</button>
+            <button class="seg-btn" data-alt="upper">Upper</button>
+            <button class="seg-btn" data-alt="mid">Mid</button>
+            <button class="seg-btn" data-alt="lower">Lower</button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="sec-label"><span>Visibility &amp; Version</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div class="seg-bar seg-3" id="vis-bar">
+              <button class="seg-btn active" data-vis="all">All</button>
+              <button class="seg-btn" data-vis="visible">Visible</button>
+              <button class="seg-btn" data-vis="hidden">Hidden</button>
+            </div>
+            <div class="seg-bar seg-3" id="ver-bar">
+              <button class="seg-btn active" data-ver="all">All</button>
+              <button class="seg-btn" data-ver="orig">DC/GC</button>
+              <button class="seg-btn" data-ver="legends">Legends</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-toggles">
+          <label class="chk-inline"><input type="checkbox" id="chk-all-paths" /> Wandering Paths</label>
+          <label class="chk-inline"><input type="checkbox" id="chk-towns" /> Show Towns &amp; Dungeons</label>
+          <label class="chk-inline"><input type="checkbox" id="chk-labels" /> Show Names</label>
+          <label class="chk-inline"><input type="checkbox" id="chk-soltis" /> Raise Soltis</label>
+          <label class="chk-inline"><input type="checkbox" id="chk-hide-found" /> Hide Found</label>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span class="progress-stats">
+            <span id="found-count">Found: 0 / 81</span>
+            <button class="mini-link" id="btn-backup-found" title="Export or import your found discoveries code">Backup</button>
+            <button class="mini-link" id="btn-reset-found" style="display:none;">Reset</button>
+          </span>
+          <span id="results-count">0 / 81</span>
+        </div>
+        <div class="progress-track"><div id="progress-fill"></div></div>
+      </div>
+
+      <div id="disc-list"></div>
+    </aside>
+    <div id="mobile-backdrop"></div>
+
+    <!-- Right 70% Strictly Top-Down Map Viewport -->
+    <main id="map-stage">
+      <div id="loading-pill"><span class="spin-dot"></span><span id="loading-pill-text">Loading map… 0%</span></div>
+      <div id="canvas-wrap"></div>
+      <div id="towns-layer"></div>
+      <div id="pins-layer"></div>
+
+      <button id="toggle-sidebar" title="Toggle Discoveries Sidebar">☰ <span class="toggle-txt">Discoveries</span></button>
+
+      <!-- Discovery Detail Card / Mobile Bottom Sheet -->
+      <div id="info-card">
+        <div class="sheet-handle"></div>
+        <button id="info-close" title="Close">×</button>
+        <h2 id="info-title"></h2>
+        <div class="info-tags" id="info-tags"></div>
+        <div id="info-art-wrap"><img id="info-art" alt="Discovery artwork" /></div>
+        <div id="info-desc"></div>
+        <div id="info-sell">
+          <div class="sell-row"><span class="sell-lbl">First Finder</span><span class="sell-val" id="info-sell-val"></span></div>
+          <div class="sell-row" id="info-sell-late-row"><span class="sell-lbl">Late Report</span><span class="sell-val-late" id="info-sell-late-val"></span></div>
+        </div>
+        <div id="info-notes"></div>
+        <div class="info-actions">
+          <button class="ui-btn" id="btn-toggle-found">Mark Found</button>
+          <button class="ui-btn" id="btn-zoom-in-pin">Zoom Close</button>
+          <button class="ui-btn" id="btn-fit-path" style="display:none;">Fit Path</button>
+          <button class="ui-btn" id="btn-copy-link">Copy Link</button>
+        </div>
+        <div class="info-nav">
+          <button class="ui-btn" id="btn-prev-disc" title="Previous Discovery (Left Arrow)">← Prev</button>
+          <span id="info-nav-pos">1 / 81</span>
+          <button class="ui-btn" id="btn-next-disc" title="Next Discovery (Right Arrow)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div id="map-legend">
+        <span class="leg-item"><span class="leg-dot unfound"></span>Unfound</span>
+        <span class="leg-item"><span class="leg-dot found"></span>Found</span>
+        <span style="opacity:0.75;">Drag: Pan · Scroll / Pinch: Zoom</span>
+      </div>
+
+      <!-- Bottom-Right Zoom Controls -->
+      <div id="zoom-controls">
+        <button id="btn-zoom-plus" title="Zoom In">+</button>
+        <button id="btn-zoom-minus" title="Zoom Out">−</button>
+        <button id="btn-zoom-fit" class="fit-btn" title="Reset Full World View">FIT</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="pin-tooltip">
+    <div class="tt-title"></div>
+    <div class="tt-meta"></div>
+  </div>
+
+  <!-- Backup / Restore Progress Modal -->
+  <div id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+    <div class="modal-card">
+      <button class="modal-close" id="btn-backup-close" title="Close">×</button>
+      <h3 class="modal-title" id="backup-title">Backup &amp; Sync Progress</h3>
+      <p class="modal-sub">Copy your short progress code to back up your Found checklist or transfer it between desktop and mobile.</p>
+      <div class="sec-label" style="margin-bottom:5px;">Your Progress Code</div>
+      <div class="modal-field">
+        <input type="text" id="backup-export-input" readonly />
+        <button class="ui-btn" id="btn-backup-copy">Copy</button>
+      </div>
+      <div class="sec-label" style="margin-bottom:5px;">Restore From Code</div>
+      <div class="modal-field">
+        <input type="text" id="backup-import-input" placeholder="Paste SOA1-... code here" autocomplete="off" />
+        <button class="ui-btn" id="btn-backup-restore">Restore</button>
+      </div>
+      <div id="backup-msg"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const stage = document.getElementById('map-stage');
+    const wrap = document.getElementById('canvas-wrap');
+    const townsLayer = document.getElementById('towns-layer');
+    const pinsLayer = document.getElementById('pins-layer');
+    const tooltip = document.getElementById('pin-tooltip');
+    const sidebarEl = document.getElementById('sidebar');
+
+    // Start sidebar collapsed on mobile/narrow viewports for immediate full-screen map
+    if (window.innerWidth <= 820) {
+      sidebarEl.classList.add('collapsed');
+    }
+
+    // ---------------- Strictly Top-Down Orthographic Scene (North = +Z Up, No Moons) ----------------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x252e38);
+
+    const BASE_HALF_H = 7600;
+    const MIN_ZOOM = 0.85;
+    const MAX_ZOOM = 24.0;
+
+    let stageW = stage.clientWidth || window.innerWidth;
+    let stageH = stage.clientHeight || window.innerHeight;
+    let aspect = stageW / Math.max(1, stageH);
+
+    const camera = new THREE.OrthographicCamera(
+      -BASE_HALF_H * aspect,
+       BASE_HALF_H * aspect,
+       BASE_HALF_H,
+      -BASE_HALF_H,
+      100,
+      40000
+    );
+    camera.up.set(0, 0, 1);
+    camera.position.set(0, 14000, 0);
+    camera.lookAt(0, 0, 0);
+    camera.zoom = 1.0;
+    camera.updateProjectionMatrix();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(stageW, stageH);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    wrap.appendChild(renderer.domElement);
+
+    // Bright, even top-down cartographic lighting
+    scene.add(new THREE.HemisphereLight(0xe4effa, 0x3a4654, 1.35));
+    const sun = new THREE.DirectionalLight(0xfff9ee, 1.48);
+    sun.position.set(3500, 14000, 2500);
+    scene.add(sun);
+    const fillLight = new THREE.DirectionalLight(0xa9bdd4, 0.55);
+    fillLight.position.set(-4000, 10000, -3000);
+    scene.add(fillLight);
+
+    // Infinitely Scalable Procedural Cloudy Sky-Blue Shader Backdrop (#5a718b / #505964 + subtle noise)
+    const MAP_MIN_X = -8520, MAP_MAX_X = 8520;
+    const MAP_MIN_Z = -7600, MAP_MAX_Z = 7300;
+    const GRID_MIN_X = -8400, GRID_MAX_X = 8400; // 14 cols * 1200
+    const GRID_MIN_Z = -7200, GRID_MAX_Z = 7200; // 12 rows * 1200
+    const borderGroup = new THREE.Group();
+
+    const skyPaperMat = new THREE.ShaderMaterial({
+      depthWrite: false,
+      uniforms: {
+        uColorA: { value: new THREE.Color(0x5a718b) },
+        uColorB: { value: new THREE.Color(0x505964) },
+        uColorMist: { value: new THREE.Color(0x6c829c) },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        uniform vec3 uColorMist;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+
+        float hash(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash(i);
+          float b = hash(i + vec2(1.0, 0.0));
+          float c = hash(i + vec2(0.0, 1.0));
+          float d = hash(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float amp = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += amp * vnoise(p);
+            p = p * 2.04 + vec2(17.1, 31.7);
+            amp *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          // Broad atmospheric sky-cloud variation (seamless & infinitely sharp at any zoom)
+          vec2 p = vWorldPos.xz * 0.00028;
+          float broad = fbm(p);
+          float detail = fbm(vWorldPos.xz * 0.0016 + vec2(4.2, 9.1));
+          // Subtle fine grain so it stays tactile even when zoomed way in
+          float grain = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.028;
+
+          vec3 col = mix(uColorB, uColorA, smoothstep(0.22, 0.78, broad));
+          col = mix(col, uColorMist, smoothstep(0.55, 0.88, detail) * 0.28);
+
+          // Gentle edge vignette toward the map border
+          vec2 edge = abs(vUv - 0.5) * 2.0;
+          float vig = smoothstep(0.75, 1.08, max(edge.x, edge.y));
+          col = mix(col, uColorB * 0.86, vig * 0.35);
+
+          col += grain;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+
+    const mapBg = new THREE.Mesh(
+      new THREE.PlaneGeometry(MAP_MAX_X - MAP_MIN_X, MAP_MAX_Z - MAP_MIN_Z),
+      skyPaperMat
+    );
+    mapBg.rotation.x = -Math.PI / 2;
+    mapBg.position.set((MAP_MIN_X + MAP_MAX_X) * 0.5, -1200, (MAP_MIN_Z + MAP_MAX_Z) * 0.5);
+    borderGroup.add(mapBg);
+
+    // Exact 1,200-unit cartographic grid (1:1 aligned with original in-game 14x12 map squares)
+    const gridMat = new THREE.LineBasicMaterial({ color: 0x26313d, transparent: true, opacity: 0.28 });
+    for (let gx = GRID_MIN_X; gx <= GRID_MAX_X; gx += 1200) {
+      borderGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(gx, -1180, MAP_MIN_Z), new THREE.Vector3(gx, -1180, MAP_MAX_Z)]),
+        gridMat
+      ));
+    }
+    for (let gz = GRID_MIN_Z; gz <= GRID_MAX_Z; gz += 1200) {
+      borderGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(MAP_MIN_X, -1180, gz), new THREE.Vector3(MAP_MAX_X, -1180, gz)]),
+        gridMat
+      ));
+    }
+
+    function makeRectLine(x0, x1, z0, z1, y, color, opacity) {
+      const pts = [
+        new THREE.Vector3(x0, y, z0),
+        new THREE.Vector3(x1, y, z0),
+        new THREE.Vector3(x1, y, z1),
+        new THREE.Vector3(x0, y, z1),
+        new THREE.Vector3(x0, y, z0),
+      ];
+      return new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+      );
+    }
+    borderGroup.add(makeRectLine(MAP_MIN_X, MAP_MAX_X, MAP_MIN_Z, MAP_MAX_Z, 850, 0xcfa75a, 0.85));
+    borderGroup.add(makeRectLine(MAP_MIN_X - 140, MAP_MAX_X + 140, MAP_MIN_Z - 140, MAP_MAX_Z + 140, 850, 0xcfa75a, 0.35));
+    scene.add(borderGroup);
+
+    // ---------------- Strict 2D Top-Down Pan + Mouse Wheel + Multi-Touch Pinch-to-Zoom ----------------
+    let camX = 0;
+    let camZ = 0;
+    let camZoom = 1.0;
+    let lastPinSz = 0;
+    let animTarget = null;
+
+    function updateDynamicPinScale() {
+      const w = Math.round(Math.max(20, Math.min(32, 20 + Math.log2(Math.max(1, camZoom)) * 3.2)));
+      if (w !== lastPinSz) {
+        lastPinSz = w;
+        const h = Math.round(w * (36 / 28));
+        pinsLayer.style.setProperty('--pin-w', `${w}px`);
+        pinsLayer.style.setProperty('--pin-h', `${h}px`);
+        pinsLayer.style.setProperty('--pin-fs', `${Math.max(8.5, Math.min(12.5, w * 0.42)).toFixed(1)}px`);
+      }
+    }
+
+    function applyCamera() {
+      camera.position.set(camX, 14000, camZ);
+      camera.lookAt(camX, 0, camZ);
+      camera.zoom = camZoom;
+      camera.updateProjectionMatrix();
+      updateDynamicPinScale();
+    }
+    updateDynamicPinScale();
+
+    function updateViewportSize() {
+      stageW = stage.clientWidth || window.innerWidth;
+      stageH = stage.clientHeight || window.innerHeight;
+      aspect = stageW / Math.max(1, stageH);
+      camera.left = -BASE_HALF_H * aspect;
+      camera.right = BASE_HALF_H * aspect;
+      camera.top = BASE_HALF_H;
+      camera.bottom = -BASE_HALF_H;
+      camera.updateProjectionMatrix();
+      renderer.setSize(stageW, stageH);
+    }
+
+    function screenToWorld(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+      const halfW = (BASE_HALF_H * aspect) / camZoom;
+      const halfH = BASE_HALF_H / camZoom;
+      return { x: camX - ndcX * halfW, z: camZ + ndcY * halfH };
+    }
+
+    function clampCam() {
+      camX = Math.max(-10500, Math.min(10500, camX));
+      camZ = Math.max(-9500, Math.min(9500, camZ));
+      camZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camZoom));
+    }
+
+    function panZoomTo(targetX, targetZ, targetZoom, dur = 500) {
+      animTarget = {
+        startX: camX, startZ: camZ, startZoom: camZoom,
+        endX: targetX, endZ: targetZ, endZoom: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom)),
+        t0: performance.now(), dur,
+      };
+    }
+
+    // Multi-Pointer Pan & Two-Finger Pinch-to-Zoom
+    const activePointers = new Map();
+    let singleDrag = null;
+    let pinchState = null;
+    let pointerMoved = false;
+
+    function getPinchMetrics() {
+      const pts = Array.from(activePointers.values());
+      const dx = pts[1].x - pts[0].x;
+      const dy = pts[1].y - pts[0].y;
+      return {
+        dist: Math.hypot(dx, dy) || 1,
+        midX: (pts[0].x + pts[1].x) * 0.5,
+        midY: (pts[0].y + pts[1].y) * 0.5,
+      };
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+      renderer.domElement.setPointerCapture?.(e.pointerId);
+      animTarget = null;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1) {
+        pointerMoved = false;
+        singleDrag = { x: e.clientX, y: e.clientY, startCamX: camX, startCamZ: camZ };
+        pinchState = null;
+        wrap.classList.add('grabbing');
+      } else if (activePointers.size === 2) {
+        pointerMoved = true;
+        singleDrag = null;
+        const m = getPinchMetrics();
+        pinchState = {
+          startDist: m.dist,
+          startZoom: camZoom,
+          anchorWorld: screenToWorld(m.midX, m.midY),
+        };
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1 && singleDrag) {
+        const dx = e.clientX - singleDrag.x;
+        const dy = e.clientY - singleDrag.y;
+        if (Math.hypot(dx, dy) > 5) pointerMoved = true;
+        const worldPerPx = (2 * BASE_HALF_H) / (Math.max(1, stageH) * camZoom);
+        camX = singleDrag.startCamX + dx * worldPerPx;
+        camZ = singleDrag.startCamZ + dy * worldPerPx;
+        clampCam();
+        applyCamera();
+      } else if (activePointers.size === 2 && pinchState) {
+        const m = getPinchMetrics();
+        const ratio = m.dist / pinchState.startDist;
+        camZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchState.startZoom * ratio));
+        // Keep the initial world anchor point glued under the current pinch midpoint!
+        const curAtMid = screenToWorld(m.midX, m.midY);
+        camX += (pinchState.anchorWorld.x - curAtMid.x);
+        camZ += (pinchState.anchorWorld.z - curAtMid.z);
+        clampCam();
+        applyCamera();
+      }
+    });
+
+    function onPointerEnd(e) {
+      if (!activePointers.has(e.pointerId)) return;
+      const wasTap = activePointers.size === 1 && !pointerMoved && e.target === renderer.domElement;
+      activePointers.delete(e.pointerId);
+
+      if (activePointers.size === 0) {
+        singleDrag = null;
+        pinchState = null;
+        wrap.classList.remove('grabbing');
+        if (wasTap && selectedDisc) closeInfoCard();
+      } else if (activePointers.size === 1) {
+        // Transition cleanly from 2-finger pinch back to 1-finger pan
+        const rem = Array.from(activePointers.values())[0];
+        pinchState = null;
+        singleDrag = { x: rem.x, y: rem.y, startCamX: camX, startCamZ: camZ };
+      }
+    }
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
+    renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Wheel Zoom Toward Cursor
+    renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      animTarget = null;
+      const before = screenToWorld(e.clientX, e.clientY);
+      const factor = Math.exp(-e.deltaY * 0.0014);
+      camZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camZoom * factor));
+      const after = screenToWorld(e.clientX, e.clientY);
+      camX += (before.x - after.x);
+      camZ += (before.z - after.z);
+      clampCam();
+      applyCamera();
+    }, { passive: false });
+
+    // Double-Click to Zoom In
+    renderer.domElement.addEventListener('dblclick', (e) => {
+      const pt = screenToWorld(e.clientX, e.clientY);
+      panZoomTo(pt.x, pt.z, Math.min(MAX_ZOOM, camZoom * 2.1), 420);
+    });
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+        if (e.key === 'Escape') ae.blur();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (document.getElementById('backup-modal').classList.contains('open')) {
+          document.getElementById('backup-modal').classList.remove('open');
+        } else {
+          closeInfoCard();
+        }
+        return;
+      }
+      if (e.key === '/') {
+        e.preventDefault();
+        sidebarEl.classList.remove('collapsed');
+        setTimeout(updateViewportSize, 250);
+        document.getElementById('search-input').focus();
+      } else if (e.key === 'r' || e.key === 'R') {
+        panZoomTo(0, 0, 1.0, 500);
+      } else if (e.key === 'ArrowRight' && selectedDisc) {
+        stepDiscovery(1);
+      } else if (e.key === 'ArrowLeft' && selectedDisc) {
+        stepDiscovery(-1);
+      } else if (e.key === '+' || e.key === '=') {
+        panZoomTo(camX, camZ, camZoom * 1.5, 250);
+      } else if (e.key === '-' || e.key === '_') {
+        panZoomTo(camX, camZ, camZoom / 1.5, 250);
+      }
+    });
+
+    // ---------------- World Models (Terrain + Sky Rifts + Discoveries Only — No Moons/Ships) ----------------
+    const loader = new GLTFLoader();
+    const loadedTiles = new Map();
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+    let skyRiftsModelGroup = null;
+
+    function loadGLB(modelId, visible = true) {
+      return new Promise((resolve) => {
+        if (loadedTiles.has(modelId)) {
+          const existing = loadedTiles.get(modelId);
+          existing.visible = visible;
+          resolve(existing);
+          return;
+        }
+        loader.load(`models/${modelId}.glb`, (gltf) => {
+          const root = gltf.scene;
+          root.name = modelId;
+          root.visible = visible;
+          root.traverse((obj) => {
+            if (obj.isMesh && obj.material) {
+              // Hide Valua obscuring smog/cloud blankets (tf999921) and Soltis overhead clouds (tv800700, tv800800)
+              const texName = (obj.material.map?.name || '').toLowerCase();
+              if (texName === 'tf999921' || texName === 'tv800700' || texName === 'tv800800') {
+                obj.visible = false;
+                return;
+              }
+              obj.material.side = THREE.DoubleSide;
+              if (obj.material.transparent) obj.material.depthWrite = false;
+            }
+          });
+          worldGroup.add(root);
+          loadedTiles.set(modelId, root);
+          resolve(root);
+        }, undefined, () => resolve(null));
+      });
+    }
+
+    // Raise Soltis world swap: Soltis risen, Grand Fortress ruined, full Valua ruined, Crescent Isle Yafutoma style (Pirate Isle stays default)
+    const SOLTIS_SWAPS = [
+      ['fiel32a', 'fiel32f'], // The Vortex -> Soltis Risen
+      ['fiel43a', 'fiel43e'], // Grand Fortress -> Ruined
+      ['fiel44a', 'fiel44d'], // SE Valua -> Ruined & Nasrad Bombarded
+      ['fiel53a', 'fiel53b'], // West Valua -> Ruined
+      ['fiel54a', 'fiel54c'], // East Valua / Maw of Tartas -> Ruined
+      ['fiel55a', 'fiel55c'], // Crescent Isle -> Yafutoma Style Built
+    ];
+
+    async function setSoltisRaised(raised) {
+      if (skyRiftsModelGroup) skyRiftsModelGroup.visible = !raised;
+      await Promise.all(SOLTIS_SWAPS.map(async ([baseId, altId]) => {
+        const showId = raised ? altId : baseId;
+        const hideId = raised ? baseId : altId;
+        if (loadedTiles.has(hideId)) loadedTiles.get(hideId).visible = false;
+        await loadGLB(showId, true);
+      }));
+    }
+
+    function replaceAllSkyRiftsWithUniformTubes(skyRiftsRoot) {
+      if (!skyRiftsRoot) return;
+      let mainRiftMat = null;
+      const spineMeshes = [];
+
+      // 1. Grab the authentic tv700001 cloud material, collect spine meshes (tv700000 + tv805000), and hide old meshes
+      skyRiftsRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        const texName = (obj.material.map?.name || '').toLowerCase();
+        if (texName === 'tv700001' && !mainRiftMat) {
+          mainRiftMat = obj.material.clone();
+        }
+        if (texName === 'tv700000' || texName === 'tv805000') {
+          spineMeshes.push(obj);
+        }
+        obj.visible = false;
+      });
+
+      if (spineMeshes.length === 0) return;
+
+      // 2. Extract all top-edge centerline segments across every Sky Rift
+      const adj = new Map();
+      const ptByKey = new Map();
+      const allEdges = new Map(); // ek -> [ka, kb]
+      const keyOf = (x, z) => `${Math.round(x / 10) * 10}_${Math.round(z / 10) * 10}`;
+      const edgeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+      for (const obj of spineMeshes) {
+        const pos = obj.geometry.attributes.position;
+        const idx = obj.geometry.index;
+        if (!pos || !idx) continue;
+        for (let i = 0; i < idx.count; i += 3) {
+          const tri = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
+          for (let e = 0; e < 3; e++) {
+            const a = tri[e], b = tri[(e + 1) % 3];
+            const ya = pos.getY(a), yb = pos.getY(b);
+            if (ya < 100 || yb < 100 || Math.abs(ya - yb) > 20) continue;
+            const xa = pos.getX(a), za = pos.getZ(a);
+            const xb = pos.getX(b), zb = pos.getZ(b);
+            if (Math.hypot(xb - xa, zb - za) < 12) continue;
+            const ka = keyOf(xa, za), kb = keyOf(xb, zb);
+            if (ka === kb) continue;
+            const ek = edgeKey(ka, kb);
+            if (allEdges.has(ek)) continue;
+            allEdges.set(ek, [ka, kb]);
+            if (!ptByKey.has(ka)) ptByKey.set(ka, [xa, za]);
+            if (!ptByKey.has(kb)) ptByKey.set(kb, [xb, zb]);
+            if (!adj.has(ka)) adj.set(ka, []);
+            if (!adj.has(kb)) adj.set(kb, []);
+            adj.get(ka).push(kb);
+            adj.get(kb).push(ka);
+          }
+        }
+      }
+
+      // 3. Trace all edges into smooth ordered polylines (preferring straightest continuation at junctions)
+      const usedEdges = new Set();
+      const chains = [];
+
+      function traceFrom(startNode, firstNext) {
+        const chain = [startNode];
+        let prev = startNode;
+        let cur = firstNext;
+        usedEdges.add(edgeKey(prev, cur));
+        chain.push(cur);
+
+        while (true) {
+          const pPrev = ptByKey.get(prev);
+          const pCur = ptByKey.get(cur);
+          const vx = pCur[0] - pPrev[0], vz = pCur[1] - pPrev[1];
+          const vlen = Math.hypot(vx, vz) || 1;
+
+          let bestNext = null;
+          let bestDot = -2;
+          for (const nb of (adj.get(cur) || [])) {
+            const ek = edgeKey(cur, nb);
+            if (usedEdges.has(ek)) continue;
+            const pNb = ptByKey.get(nb);
+            const nx = pNb[0] - pCur[0], nz = pNb[1] - pCur[1];
+            const nlen = Math.hypot(nx, nz) || 1;
+            const dot = (vx * nx + vz * nz) / (vlen * nlen);
+            if (dot > bestDot) { bestDot = dot; bestNext = nb; }
+          }
+          if (!bestNext) break;
+          usedEdges.add(edgeKey(cur, bestNext));
+          prev = cur;
+          cur = bestNext;
+          if (cur === startNode) {
+            return { pts: chain.map(k => ptByKey.get(k)), closed: true };
+          }
+          chain.push(cur);
+        }
+        return { pts: chain.map(k => ptByKey.get(k)), closed: false };
+      }
+
+      // First trace from all degree-1 endpoints (open rifts)
+      for (const [node, nbs] of adj.entries()) {
+        if (nbs.length !== 1) continue;
+        const ek = edgeKey(node, nbs[0]);
+        if (!usedEdges.has(ek)) chains.push(traceFrom(node, nbs[0]));
+      }
+      // Then trace any remaining edges (closed rings & branches)
+      for (const [ek, [ka, kb]] of allEdges.entries()) {
+        if (!usedEdges.has(ek)) chains.push(traceFrom(ka, kb));
+      }
+
+      // 4. Extrude every Sky Rift as a matching smooth, subtly translucent rounded 3D cloud tube with curved end caps
+      const mat = mainRiftMat || new THREE.MeshStandardMaterial({ color: 0xdce4ec, roughness: 0.9, metalness: 0.0 });
+      mat.transparent = true;
+      mat.opacity = 0.78;
+      mat.depthWrite = false;
+      mat.side = THREE.FrontSide;
+
+      const radius = 155;
+      const radialSegs = 12;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+      // Outward-facing hemisphere cap (+Y is pole) so it meets the open tube rim cleanly with zero overlap seam
+      const capBaseGeo = new THREE.SphereGeometry(radius, radialSegs, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
+
+      for (const { pts, closed } of chains) {
+        if (pts.length < 2) continue;
+        const isClosed = closed && pts.length >= 3;
+        const pts3d = pts.map(([x, z]) => new THREE.Vector3(x, 40, z));
+        const curve = new THREE.CatmullRomCurve3(pts3d, isClosed, 'centripetal', 0.2);
+        const samples = Math.max(24, pts3d.length * 4);
+        const tubeGeo = new THREE.TubeGeometry(curve, samples, radius, radialSegs, isClosed);
+        tubeGeo.scale(1, 0.55, 1);
+        skyRiftsRoot.add(new THREE.Mesh(tubeGeo, mat));
+
+        if (!isClosed) {
+          // Add curved semicircle end caps at both open endpoints
+          const startPos = curve.getPoint(0);
+          const startDir = curve.getTangent(0).negate().normalize();
+          const endPos = curve.getPoint(1);
+          const endDir = curve.getTangent(1).normalize();
+
+          for (const [ep, dir] of [[startPos, startDir], [endPos, endDir]]) {
+            const cap = new THREE.Mesh(capBaseGeo, mat);
+            cap.quaternion.setFromUnitVectors(upAxis, dir);
+            cap.position.set(ep.x, ep.y * 0.55, ep.z);
+            cap.scale.set(1, 0.55, 1);
+            skyRiftsRoot.add(cap);
+          }
+        }
+      }
+    }
+    const FOUND_STORAGE_KEY = 'arcadia_discoveries_found_v1';
+    const foundSet = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOUND_STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) saved.forEach(k => foundSet.add(k));
+    } catch {}
+
+    function saveFoundSet() {
+      try { localStorage.setItem(FOUND_STORAGE_KEY, JSON.stringify(Array.from(foundSet))); } catch {}
+    }
+
+    // ---------------- Discoveries & Optional Town Labels ----------------
+    let locationTags = {};
+    let wanderingPaths = {};
+    let allDiscoveries = [];
+    let currentFilteredList = [];
+    let selectedDisc = null;
+    const pinElems = new Map();
+    const rowElems = new Map();
+    const townElems = [];
+
+    let activeType = 'all';
+    let activeAlt = 'all';
+    let activeVis = 'all';
+    let activeVer = 'all';
+    let hideFound = false;
+    let searchQuery = '';
+
+    function markerKey(m) { return `${m.type}_${m.obj_id}_${m.tile}`; }
+    function getTag(m) { return locationTags[markerKey(m)] || {}; }
+
+    function parseJournalNum(m) {
+      const match = (getTag(m).notes || '').match(/^\s*(\d+)\b/);
+      return match ? parseInt(match[1], 10) : null;
+    }
+
+    function isLegendsExclusive(m) {
+      const tag = getTag(m);
+      if (tag.legends_exclusive) return true;
+      const jNum = parseJournalNum(m);
+      return jNum !== null && jNum >= 65;
+    }
+
+    function isHiddenDiscovery(m) {
+      const tag = getTag(m);
+      if (typeof tag.hidden_until_discovered === 'boolean') return tag.hidden_until_discovered;
+      return /\binvisible\b/i.test(tag.notes || '');
+    }
+
+    function getSkyBand(m) {
+      const notes = (getTag(m).notes || '').toLowerCase();
+      if (notes.includes('upper sky')) return 'upper';
+      if (notes.includes('lower sky') || notes.includes('deep sky')) return 'lower';
+      if (notes.includes('mid sky')) return 'mid';
+      if (m.y > 90) return 'upper';
+      if (m.y < -90) return 'lower';
+      return 'mid';
+    }
+
+    function cleanNotesText(m) {
+      let n = (getTag(m).notes || '').trim();
+      n = n.replace(/^\d+\.\s*/, '');
+      n = n.replace(/\b(in)?visible\.?\s*/gi, '');
+      n = n.replace(/\b(upper|mid|lower|deep)\s+sky\.?\s*/gi, '');
+      n = n.replace(/\bgamecube\s+only\.?\s*/gi, '');
+      return n.replace(/^[\s.,;:-]+|[\s.,;:-]+$/g, '').trim();
+    }
+
+    function discSlug(m) {
+      const nm = (getTag(m).name || markerKey(m)).trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+      return `${nm}_${m.obj_id}`;
+    }
+
+    function matchesFilters(m) {
+      if (hideFound && foundSet.has(markerKey(m))) return false;
+      if (activeType !== 'all' && m.type !== activeType) return false;
+      if (activeAlt !== 'all' && getSkyBand(m) !== activeAlt) return false;
+      const hid = isHiddenDiscovery(m);
+      if (activeVis === 'hidden' && !hid) return false;
+      if (activeVis === 'visible' && hid) return false;
+      const leg = isLegendsExclusive(m);
+      if (activeVer === 'legends' && !leg) return false;
+      if (activeVer === 'orig' && leg) return false;
+      if (searchQuery) {
+        const tag = getTag(m);
+        const jNum = parseJournalNum(m);
+        const hay = `#${jNum ?? ''} ${tag.name || ''} ${tag.description || ''} ${tag.notes || ''} ${m.type}`.toLowerCase();
+        if (!hay.includes(searchQuery)) return false;
+      }
+      return true;
+    }
+
+    function updateProgressBar() {
+      const total = allDiscoveries.length || 81;
+      const done = allDiscoveries.reduce((acc, m) => acc + (foundSet.has(markerKey(m)) ? 1 : 0), 0);
+      document.getElementById('found-count').textContent = `Found: ${done} / ${total}`;
+      document.getElementById('progress-fill').style.width = `${Math.round((done / total) * 100)}%`;
+      document.getElementById('btn-reset-found').style.display = done > 0 ? 'inline' : 'none';
+    }
+
+    function toggleFound(m) {
+      const k = markerKey(m);
+      if (foundSet.has(k)) foundSet.delete(k);
+      else foundSet.add(k);
+      saveFoundSet();
+      const isF = foundSet.has(k);
+      pinElems.get(k)?.el.classList.toggle('found', isF);
+      updateProgressBar();
+      renderList();
+      if (selectedDisc === m) syncInfoCardFoundState(m);
+    }
+
+    function syncInfoCardFoundState(m) {
+      const isF = foundSet.has(markerKey(m));
+      const btn = document.getElementById('btn-toggle-found');
+      btn.textContent = isF ? '✓ Found' : 'Mark Found';
+      btn.classList.toggle('found-on', isF);
+    }
+
+    // ---------------- Wandering Discovery Patrol Paths ----------------
+    const activePathGroup = new THREE.Group();
+    const allPathsGroup = new THREE.Group();
+    allPathsGroup.visible = false;
+    scene.add(activePathGroup);
+    scene.add(allPathsGroup);
+    let activePathAnim = null;
+
+    function buildAllWanderingPaths() {
+      allPathsGroup.clear();
+      for (const m of allDiscoveries) {
+        const entry = wanderingPaths[markerKey(m)];
+        if (!entry || !entry.waypoints || entry.waypoints.length < 2) continue;
+        const pts = entry.waypoints.map(([wx, wy, wz]) => new THREE.Vector3(wx, 950, wz));
+        const isLoop = pts.length >= 3;
+        const curve = new THREE.CatmullRomCurve3(pts, isLoop, 'centripetal', 0.15);
+        allPathsGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(curve.getPoints(96)),
+          new THREE.LineBasicMaterial({ color: 0xe8a8ff, transparent: true, opacity: 0.8 })
+        ));
+      }
+    }
+
+    function showActivePath(m) {
+      activePathGroup.clear();
+      activePathAnim = null;
+      const entry = wanderingPaths[markerKey(m)];
+      if (!entry || !entry.waypoints || entry.waypoints.length < 2) return null;
+
+      const pts = entry.waypoints.map(([wx, wy, wz]) => new THREE.Vector3(wx, 1050, wz));
+      const isLoop = pts.length >= 3;
+      const curve = new THREE.CatmullRomCurve3(pts, isLoop, 'centripetal', 0.15);
+
+      activePathGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(curve.getPoints(120)),
+        new THREE.LineBasicMaterial({ color: 0xf3c6ff, transparent: true, opacity: 0.95 })
+      ));
+
+      const arrowGeo = new THREE.ConeGeometry(88, 220, 4);
+      arrowGeo.rotateX(Math.PI / 2);
+      const arrowMesh = new THREE.Mesh(
+        arrowGeo,
+        new THREE.MeshBasicMaterial({ color: 0xf3c6ff, transparent: true, opacity: 0.85 })
+      );
+      activePathGroup.add(arrowMesh);
+      activePathAnim = { curve, mesh: arrowMesh, isLoop };
+      return entry;
+    }
+
+    // ---------------- Build Pins, Optional Town Labels, & Sidebar List ----------------
+    function buildTownLabels(locations) {
+      const seenNames = new Set();
+      for (const loc of locations) {
+        const name = (getTag(loc).name || '').trim();
+        if (!name || seenNames.has(name)) continue;
+        seenNames.add(name);
+        const el = document.createElement('div');
+        el.className = 'town-banner';
+        el.textContent = name;
+        townsLayer.appendChild(el);
+        townElems.push({ el, pos: new THREE.Vector3(loc.x, 0, loc.z) });
+      }
+    }
+
+    function buildDiscoveriesUI(discoveries) {
+      allDiscoveries = discoveries.sort((a, b) => (parseJournalNum(a) ?? 999) - (parseJournalNum(b) ?? 999));
+
+      for (const m of allDiscoveries) {
+        const key = markerKey(m);
+        const tag = getTag(m);
+        const jNum = parseJournalNum(m);
+        const isWand = m.type === 'wandering';
+        const isHid = isHiddenDiscovery(m);
+        const sky = getSkyBand(m);
+        const skyLabel = sky === 'upper' ? 'Upper Sky' : sky === 'lower' ? 'Lower Sky' : 'Mid Sky';
+
+        const pin = document.createElement('div');
+        pin.className = `map-pin ${isWand ? 'wandering' : 'static'}${isHid ? ' hidden-disc' : ''}${foundSet.has(key) ? ' found' : ''}`;
+        pin.innerHTML = `<svg class="pin-svg" viewBox="0 0 28 36" aria-hidden="true"><path class="pin-shape" d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14C1.5 22.8 14 34.5 14 34.5C14 34.5 26.5 22.8 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z"/></svg><span class="pin-num">${jNum !== null ? jNum : '•'}</span><span class="pin-lbl">${tag.name || 'Discovery'}</span>`;
+        pin.onclick = (e) => { e.stopPropagation(); selectDiscovery(m, true); };
+        pin.onmouseenter = (e) => {
+          if (e.pointerType === 'touch') return;
+          const r = rowElems.get(key);
+          if (r) r.style.background = 'rgba(207, 167, 90, 0.16)';
+          tooltip.querySelector('.tt-title').textContent = `${jNum !== null ? `#${jNum} · ` : ''}${tag.name || 'Discovery'}`;
+          const metaParts = [isWand ? 'Wandering' : 'Static', skyLabel];
+          if (isHid) metaParts.push('Hidden Until Discovered');
+          if (isLegendsExclusive(m)) metaParts.push('Legends Only');
+          if (foundSet.has(key)) metaParts.push('Found');
+          tooltip.querySelector('.tt-meta').textContent = metaParts.join(' · ');
+          tooltip.style.display = 'block';
+          positionTooltip(e.clientX, e.clientY);
+        };
+        pin.onmousemove = (e) => positionTooltip(e.clientX, e.clientY);
+        pin.onmouseleave = () => {
+          const r = rowElems.get(key);
+          if (r) r.style.background = '';
+          tooltip.style.display = 'none';
+        };
+        pinsLayer.appendChild(pin);
+        pinElems.set(key, { el: pin, pos: new THREE.Vector3(m.x, 0, m.z), marker: m });
+      }
+      updateProgressBar();
+      renderList();
+    }
+
+    function positionTooltip(cx, cy) {
+      const pad = 14;
+      let tx = cx + pad, ty = cy - 12;
+      const tw = tooltip.offsetWidth || 180;
+      if (tx + tw > window.innerWidth - 10) tx = cx - tw - pad;
+      tooltip.style.left = `${tx}px`;
+      tooltip.style.top = `${Math.max(10, ty)}px`;
+    }
+
+    function renderList() {
+      const list = document.getElementById('disc-list');
+      list.innerHTML = '';
+      rowElems.clear();
+      currentFilteredList = [];
+
+      let shown = 0;
+      for (const m of allDiscoveries) {
+        const key = markerKey(m);
+        const visible = matchesFilters(m);
+        const pinObj = pinElems.get(key);
+        if (pinObj) pinObj.visible = visible;
+        if (!visible) continue;
+        currentFilteredList.push(m);
+        shown++;
+
+        const tag = getTag(m);
+        const jNum = parseJournalNum(m);
+        const isWand = m.type === 'wandering';
+        const isHid = isHiddenDiscovery(m);
+        const isLeg = isLegendsExclusive(m);
+        const isF = foundSet.has(key);
+        const sky = getSkyBand(m);
+        const skyTxt = sky === 'upper' ? 'Upper' : sky === 'lower' ? 'Lower' : 'Mid';
+
+        const row = document.createElement('div');
+        row.className = 'disc-row' + (selectedDisc === m ? ' active' : '') + (isF ? ' found' : '');
+        row.innerHTML = `
+          <span class="disc-left">
+            <input type="checkbox" class="row-found-chk" ${isF ? 'checked' : ''} title="Mark as Found" />
+            <span class="dot ${isWand ? 'dot-wand' : 'dot-disc'}"></span>
+            <span class="disc-num">${jNum !== null ? '#' + jNum : '—'}</span>
+            <span class="disc-name">${tag.name || 'Unnamed'}</span>
+          </span>
+          <span class="disc-badges">
+            ${isWand ? '<span class="pill pill-wand">Wandering</span>' : ''}
+            ${isHid ? '<span class="pill pill-hid">Hidden</span>' : ''}
+            ${isLeg ? '<span class="pill pill-gc">Legends</span>' : ''}
+            <span class="disc-sky">${skyTxt}</span>
+          </span>
+        `;
+        const chk = row.querySelector('.row-found-chk');
+        chk.onclick = (e) => { e.stopPropagation(); toggleFound(m); };
+        row.onclick = () => {
+          selectDiscovery(m, true);
+          if (window.innerWidth <= 820) sidebarEl.classList.add('collapsed');
+        };
+        row.onmouseenter = () => { if (pinObj) pinObj.el.classList.add('hovered'); };
+        row.onmouseleave = () => { if (pinObj) pinObj.el.classList.remove('hovered'); };
+        list.appendChild(row);
+        rowElems.set(key, row);
+      }
+      document.getElementById('results-count').textContent = `Showing ${shown} / ${allDiscoveries.length}`;
+      if (selectedDisc) updateInfoNav();
+    }
+
+    function updateInfoNav() {
+      const navPos = document.getElementById('info-nav-pos');
+      const prevBtn = document.getElementById('btn-prev-disc');
+      const nextBtn = document.getElementById('btn-next-disc');
+      const pool = currentFilteredList.length > 0 ? currentFilteredList : allDiscoveries;
+      const idx = pool.indexOf(selectedDisc);
+      if (idx >= 0) {
+        navPos.textContent = `${idx + 1} / ${pool.length}`;
+      } else {
+        navPos.textContent = `${pool.length} shown`;
+      }
+      prevBtn.disabled = pool.length <= 1;
+      nextBtn.disabled = pool.length <= 1;
+    }
+
+    function stepDiscovery(delta) {
+      const pool = currentFilteredList.length > 0 ? currentFilteredList : allDiscoveries;
+      if (pool.length === 0) return;
+      const idx = pool.indexOf(selectedDisc);
+      let nextIdx;
+      if (idx === -1) {
+        nextIdx = delta > 0 ? 0 : pool.length - 1;
+      } else {
+        nextIdx = (idx + delta + pool.length) % pool.length;
+      }
+      selectDiscovery(pool[nextIdx], true);
+    }
+
+    // Compact Bitmask Progress Code (SOA1-<hex>) for Backup / Sync between devices
+    function encodeProgressCode() {
+      let bits = 0n;
+      for (let i = 0; i < allDiscoveries.length; i++) {
+        if (foundSet.has(markerKey(allDiscoveries[i]))) {
+          bits |= (1n << BigInt(i));
+        }
+      }
+      return 'SOA1-' + bits.toString(36).toUpperCase();
+    }
+
+    function decodeProgressCode(raw) {
+      const clean = (raw || '').trim().toUpperCase();
+      if (!clean.startsWith('SOA1-')) return null;
+      const payload = clean.slice(5);
+      if (!/^[0-9A-Z]+$/.test(payload)) return null;
+      let bits = 0n;
+      for (const ch of payload) {
+        bits = bits * 36n + BigInt(parseInt(ch, 36));
+      }
+      const keys = [];
+      for (let i = 0; i < allDiscoveries.length; i++) {
+        if ((bits >> BigInt(i)) & 1n) keys.push(markerKey(allDiscoveries[i]));
+      }
+      return keys;
+    }
+
+    function closeInfoCard() {
+      document.getElementById('info-card').style.display = 'none';
+      activePathGroup.clear();
+      activePathAnim = null;
+      if (selectedDisc) {
+        const k = markerKey(selectedDisc);
+        pinElems.get(k)?.el.classList.remove('selected');
+        rowElems.get(k)?.classList.remove('active');
+      }
+      selectedDisc = null;
+    }
+
+    function selectDiscovery(m, doPan = true) {
+      if (selectedDisc) {
+        const prevK = markerKey(selectedDisc);
+        pinElems.get(prevK)?.el.classList.remove('selected');
+        rowElems.get(prevK)?.classList.remove('active');
+      }
+      selectedDisc = m;
+      const key = markerKey(m);
+      pinElems.get(key)?.el.classList.add('selected');
+      const row = rowElems.get(key);
+      if (row) {
+        row.classList.add('active');
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+
+      const tag = getTag(m);
+      const jNum = parseJournalNum(m);
+      const isWand = m.type === 'wandering';
+      const sky = getSkyBand(m);
+
+      document.getElementById('info-card').style.display = 'block';
+      document.getElementById('info-title').innerHTML =
+        `<span class="dot ${isWand ? 'dot-wand' : 'dot-disc'}"></span> ${jNum !== null ? `#${jNum} · ` : ''}${tag.name || 'Discovery'}`;
+
+      const chips = [
+        `<span class="info-chip">${isWand ? 'Wandering Discovery' : 'Static Discovery'}</span>`,
+        `<span class="info-chip">${sky === 'upper' ? 'Upper Sky' : sky === 'lower' ? 'Lower Sky' : 'Mid Sky'}</span>`,
+      ];
+      if (isHiddenDiscovery(m)) {
+        chips.push(`<span class="pill pill-hid" style="font-size:12px;padding:3px 8px;" title="Invisible in-game until discovered using your compass">Hidden Until Discovered</span>`);
+      }
+      if (isLegendsExclusive(m)) {
+        chips.push(`<span class="pill pill-gc" style="font-size:12px;padding:3px 8px;">Legends Exclusive</span>`);
+      }
+      document.getElementById('info-tags').innerHTML = chips.join('');
+
+      const artWrap = document.getElementById('info-art-wrap');
+      const artImg = document.getElementById('info-art');
+      if (tag.artwork) {
+        artImg.src = tag.artwork;
+        artImg.alt = `${tag.name || 'Discovery'} artwork`;
+        artWrap.style.display = 'flex';
+      } else {
+        artWrap.style.display = 'none';
+      }
+
+      const descEl = document.getElementById('info-desc');
+      if (tag.description) {
+        descEl.textContent = tag.description;
+        descEl.style.display = 'block';
+      } else {
+        descEl.style.display = 'none';
+      }
+
+      const sellEl = document.getElementById('info-sell');
+      if (tag.sells_for) {
+        document.getElementById('info-sell-val').textContent = tag.sells_for;
+        const lateRow = document.getElementById('info-sell-late-row');
+        if (tag.sells_for_late) {
+          document.getElementById('info-sell-late-val').textContent = tag.sells_for_late;
+          lateRow.style.display = 'flex';
+        } else {
+          lateRow.style.display = 'none';
+        }
+        sellEl.style.display = 'flex';
+      } else {
+        sellEl.style.display = 'none';
+      }
+
+      const notes = cleanNotesText(m);
+      const notesEl = document.getElementById('info-notes');
+      if (notes) {
+        notesEl.textContent = notes;
+        notesEl.style.display = 'block';
+      } else {
+        notesEl.style.display = 'none';
+      }
+
+      syncInfoCardFoundState(m);
+      updateInfoNav();
+
+      const pathEntry = showActivePath(m);
+      document.getElementById('btn-fit-path').style.display = pathEntry ? 'block' : 'none';
+
+      if (doPan) {
+        // On mobile bottom sheet, offset slightly south (-Z) so the pin sits cleanly in the upper half of the screen
+        const targetZoom = Math.max(camZoom, 4.5);
+        const mobileOffsetZ = window.innerWidth <= 820 ? -(BASE_HALF_H / targetZoom) * 0.34 : 0;
+        panZoomTo(m.x, m.z + mobileOffsetZ, targetZoom, 500);
+      }
+    }
+
+    // ---------------- UI Controls Wiring ----------------
+    document.getElementById('toggle-sidebar').onclick = () => {
+      sidebarEl.classList.toggle('collapsed');
+      setTimeout(updateViewportSize, 250);
+    };
+    document.getElementById('sb-close-mobile').onclick = () => sidebarEl.classList.add('collapsed');
+    document.getElementById('mobile-backdrop').onclick = () => sidebarEl.classList.add('collapsed');
+
+    const searchInput = document.getElementById('search-input');
+    const searchClear = document.getElementById('search-clear');
+    searchInput.oninput = (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      searchClear.style.display = searchQuery ? 'block' : 'none';
+      renderList();
+    };
+    searchClear.onclick = () => {
+      searchInput.value = ''; searchQuery = ''; searchClear.style.display = 'none';
+      renderList();
+    };
+
+    function bindSeg(barId, attr, setter) {
+      document.querySelectorAll(`#${barId} .seg-btn`).forEach(btn => {
+        btn.onclick = () => {
+          setter(btn.dataset[attr]);
+          document.querySelectorAll(`#${barId} .seg-btn`).forEach(b => b.classList.toggle('active', b === btn));
+          renderList();
+        };
+      });
+    }
+    bindSeg('type-bar', 'type', v => { activeType = v; });
+    bindSeg('alt-bar',  'alt',  v => { activeAlt = v; });
+    bindSeg('vis-bar',  'vis',  v => { activeVis = v; });
+    bindSeg('ver-bar',  'ver',  v => { activeVer = v; });
+
+    document.getElementById('chk-all-paths').onchange = (e) => { allPathsGroup.visible = e.target.checked; };
+    document.getElementById('chk-towns').onchange = (e) => { document.body.classList.toggle('show-towns', e.target.checked); };
+    document.getElementById('chk-labels').onchange = (e) => { document.body.classList.toggle('show-labels', e.target.checked); };
+    document.getElementById('chk-soltis').onchange = (e) => { setSoltisRaised(e.target.checked); };
+    document.getElementById('chk-hide-found').onchange = (e) => { hideFound = e.target.checked; renderList(); };
+
+    document.getElementById('btn-prev-disc').onclick = () => stepDiscovery(-1);
+    document.getElementById('btn-next-disc').onclick = () => stepDiscovery(1);
+
+    const backupModal = document.getElementById('backup-modal');
+    const backupExportInput = document.getElementById('backup-export-input');
+    const backupImportInput = document.getElementById('backup-import-input');
+    const backupMsg = document.getElementById('backup-msg');
+
+    document.getElementById('btn-backup-found').onclick = () => {
+      backupExportInput.value = encodeProgressCode();
+      backupImportInput.value = '';
+      backupMsg.textContent = '';
+      backupModal.classList.add('open');
+    };
+    document.getElementById('btn-backup-close').onclick = () => backupModal.classList.remove('open');
+    backupModal.onclick = (e) => { if (e.target === backupModal) backupModal.classList.remove('open'); };
+    document.getElementById('btn-backup-copy').onclick = () => {
+      backupExportInput.select();
+      navigator.clipboard?.writeText(backupExportInput.value);
+      backupMsg.style.color = 'var(--sage)';
+      backupMsg.textContent = 'Progress code copied to clipboard!';
+    };
+    document.getElementById('btn-backup-restore').onclick = () => {
+      const keys = decodeProgressCode(backupImportInput.value);
+      if (keys === null) {
+        backupMsg.style.color = '#f87171';
+        backupMsg.textContent = 'Invalid code. Expected a code starting with SOA1-...';
+        return;
+      }
+      foundSet.clear();
+      keys.forEach(k => foundSet.add(k));
+      saveFoundSet();
+      pinElems.forEach((p, k) => p.el.classList.toggle('found', foundSet.has(k)));
+      updateProgressBar();
+      renderList();
+      if (selectedDisc) syncInfoCardFoundState(selectedDisc);
+      backupExportInput.value = encodeProgressCode();
+      backupMsg.style.color = 'var(--sage)';
+      backupMsg.textContent = `Restored ${keys.length} found ${keys.length === 1 ? 'discovery' : 'discoveries'}!`;
+    };
+
+    document.getElementById('btn-reset-found').onclick = () => {
+      if (!confirm('Reset all found discovery checkmarks?')) return;
+      foundSet.clear();
+      saveFoundSet();
+      pinElems.forEach(p => p.el.classList.remove('found'));
+      updateProgressBar();
+      renderList();
+      if (selectedDisc) syncInfoCardFoundState(selectedDisc);
+    };
+
+    document.getElementById('info-close').onclick = () => {
+      closeInfoCard();
+      history.replaceState(null, '', window.location.pathname);
+    };
+    document.getElementById('btn-toggle-found').onclick = () => { if (selectedDisc) toggleFound(selectedDisc); };
+    document.getElementById('btn-zoom-in-pin').onclick = () => {
+      if (selectedDisc) panZoomTo(selectedDisc.x, selectedDisc.z, 10.0, 480);
+    };
+    document.getElementById('btn-fit-path').onclick = () => {
+      if (!selectedDisc) return;
+      const entry = wanderingPaths[markerKey(selectedDisc)];
+      if (!entry || entry.waypoints.length < 2) return;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [wx, wy, wz] of entry.waypoints) {
+        if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+        if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+      }
+      const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
+      const spanX = Math.max(maxX - minX, 900) * 1.45;
+      const spanZ = Math.max(maxZ - minZ, 900) * 1.45;
+      const fitZoom = Math.min((2 * BASE_HALF_H * aspect) / spanX, (2 * BASE_HALF_H) / spanZ);
+      panZoomTo(cx, cz, Math.max(1.2, Math.min(10, fitZoom)), 520);
+    };
+    document.getElementById('btn-copy-link').onclick = () => {
+      if (!selectedDisc) return;
+      const slug = discSlug(selectedDisc);
+      const url = `${window.location.origin}${window.location.pathname}?pin=${encodeURIComponent(slug)}`;
+      history.replaceState(null, '', `?pin=${encodeURIComponent(slug)}`);
+      navigator.clipboard?.writeText(url);
+      const btn = document.getElementById('btn-copy-link');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Link'; }, 1300);
+    };
+
+    document.getElementById('btn-zoom-plus').onclick = () => panZoomTo(camX, camZ, camZoom * 1.6, 260);
+    document.getElementById('btn-zoom-minus').onclick = () => panZoomTo(camX, camZ, camZoom / 1.6, 260);
+    document.getElementById('btn-zoom-fit').onclick = () => panZoomTo(0, 0, 1.0, 480);
+
+    // ---------------- Bootstrap ----------------
+    async function init() {
+      const [tilesMeta, markers, diskTags, wPaths] = await Promise.all([
+        fetch('data/tiles.json').then(r => r.json()),
+        fetch('data/markers.json').then(r => r.json()),
+        fetch('data/location_tags.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+        fetch('data/wandering_paths.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
+      ]);
+      locationTags = diskTags;
+      wanderingPaths = wPaths;
+
+      const discoveries = markers.filter(m => m.type === 'discovery' || m.type === 'wandering');
+      const locations = markers.filter(m => m.type === 'location');
+      buildTownLabels(locations);
+      buildDiscoveriesUI(discoveries);
+      buildAllWanderingPaths();
+
+      // Deep-link ?pin=...
+      const pinParam = new URLSearchParams(window.location.search).get('pin');
+      if (pinParam) {
+        const q = pinParam.toLowerCase();
+        const found = discoveries.find(m =>
+          discSlug(m).toLowerCase() === q ||
+          (getTag(m).name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_') === q
+        );
+        if (found) setTimeout(() => selectDiscovery(found, true), 350);
+      }
+
+      const baseTiles = tilesMeta.filter(t => t.is_base && t.tris > 0);
+      const fill = document.getElementById('loader-fill');
+      const status = document.getElementById('load-status');
+      const pill = document.getElementById('loading-pill');
+      const pillTxt = document.getElementById('loading-pill-text');
+      let done = 0;
+      const totalToLoad = baseTiles.length + 3;
+
+      const batchSize = 6;
+      for (let i = 0; i < baseTiles.length; i += batchSize) {
+        const chunk = baseTiles.slice(i, i + batchSize);
+        await Promise.all(chunk.map(async (t) => {
+          await loadGLB(t.id, true);
+          done++;
+          const pct = Math.round((done / totalToLoad) * 100);
+          fill.style.width = `${pct}%`;
+          status.textContent = `${pct}%`;
+          pillTxt.textContent = `Loading map… ${pct}%`;
+        }));
+      }
+      const [, , riftsGrp] = await Promise.all([
+        loadGLB('discoveries_static', true),
+        loadGLB('a099aa', true),
+        loadGLB('sky_rifts', true),
+      ]);
+      skyRiftsModelGroup = riftsGrp;
+      replaceAllSkyRiftsWithUniformTubes(skyRiftsModelGroup);
+      fill.style.width = '100%';
+      status.textContent = 'Ready';
+      pill.style.opacity = '0';
+      setTimeout(() => { fill.style.opacity = '0'; pill.style.display = 'none'; }, 450);
+    }
+
+    init();
+
+    window.addEventListener('resize', updateViewportSize);
+    new ResizeObserver(updateViewportSize).observe(stage);
+
+    // ---------------- Render Loop ----------------
+    const projV = new THREE.Vector3();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      if (animTarget) {
+        const t = Math.min(1, (now - animTarget.t0) / animTarget.dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        camX = animTarget.startX + (animTarget.endX - animTarget.startX) * e;
+        camZ = animTarget.startZ + (animTarget.endZ - animTarget.startZ) * e;
+        camZoom = animTarget.startZoom + (animTarget.endZoom - animTarget.startZoom) * e;
+        clampCam();
+        applyCamera();
+        if (t >= 1) animTarget = null;
+      }
+
+      if (activePathAnim) {
+        const raw = (now * 0.000075) % (activePathAnim.isLoop ? 1 : 2);
+        const forward = activePathAnim.isLoop || raw <= 1;
+        const u = raw <= 1 ? raw : 2 - raw;
+        const pos = activePathAnim.curve.getPointAt(u);
+        activePathAnim.mesh.position.copy(pos);
+        const aheadU = activePathAnim.isLoop
+          ? (u + 0.008) % 1
+          : Math.max(0, Math.min(1, u + (forward ? 0.008 : -0.008)));
+        const targetPt = activePathAnim.curve.getPointAt(aheadU);
+        if (targetPt.distanceToSquared(pos) > 1e-4) {
+          activePathAnim.mesh.lookAt(targetPt);
+        }
+        // Keep the directional arrow a crisp ~16px on screen at any zoom level
+        const worldPerPx = (2 * BASE_HALF_H) / (Math.max(1, stageH) * camZoom);
+        activePathAnim.mesh.scale.setScalar((16 / 220) * worldPerPx);
+      }
+
+      renderer.render(scene, camera);
+
+      // Project Optional Town Banners
+      if (document.body.classList.contains('show-towns')) {
+        for (const t of townElems) {
+          projV.copy(t.pos).project(camera);
+          if (projV.x < -1.1 || projV.x > 1.1 || projV.y < -1.1 || projV.y > 1.1) {
+            t.el.style.display = 'none';
+          } else {
+            t.el.style.display = 'block';
+            t.el.style.left = `${(projV.x * 0.5 + 0.5) * stageW}px`;
+            t.el.style.top = `${(-projV.y * 0.5 + 0.5) * stageH}px`;
+          }
+        }
+      }
+
+      // Project Dotted Discovery Icons onto the 70% Map Stage
+      for (const item of pinElems.values()) {
+        if (!item.visible) {
+          item.el.style.display = 'none';
+          continue;
+        }
+        projV.copy(item.pos).project(camera);
+        if (projV.x < -1.06 || projV.x > 1.06 || projV.y < -1.06 || projV.y > 1.06) {
+          item.el.style.display = 'none';
+        } else {
+          item.el.style.display = 'flex';
+          item.el.style.left = `${(projV.x * 0.5 + 0.5) * stageW}px`;
+          item.el.style.top = `${(-projV.y * 0.5 + 0.5) * stageH}px`;
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
