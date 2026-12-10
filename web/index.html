@@ -131,6 +131,7 @@
       font-size: 12px;
     }
     .progress-stats { display: flex; align-items: center; gap: 8px; }
+    .results-wrap { display: flex; align-items: center; gap: 7px; }
     #found-count { color: var(--sage); font-weight: 700; }
     #results-count { color: var(--brass-bright); font-weight: 600; }
     .mini-link {
@@ -139,14 +140,26 @@
     }
     .mini-link:hover { color: var(--brass-bright); }
     .progress-track {
-      height: 5px; border-radius: 3px; background: var(--hull-deep);
-      border: 1px solid var(--brass-faint); overflow: hidden;
+      position: relative; height: 6px; border-radius: 3px; background: var(--hull-deep);
+      border: 1px solid var(--brass-faint); overflow: visible;
     }
     #progress-fill {
-      height: 100%; width: 0%;
+      height: 100%; width: 0%; border-radius: 3px;
       background: linear-gradient(90deg, #4da368, #7fd89b);
       transition: width 0.25s ease;
     }
+    .milestone-tick {
+      position: absolute; top: -3px; bottom: -3px; left: 37.04%;
+      width: 2px; background: #f3b562; border-radius: 1px;
+      box-shadow: 0 0 4px rgba(243, 181, 98, 0.7);
+      pointer-events: none;
+    }
+    .milestone-tick.reached { background: #7fd89b; box-shadow: 0 0 4px rgba(127, 216, 155, 0.7); }
+    #domingo-milestone {
+      font-size: 11px; color: #e7c288; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    #domingo-milestone.reached { color: #9de5b4; }
 
     /* Scrollable Discovery Guide List */
     #disc-list {
@@ -579,9 +592,16 @@
             <button class="mini-link" id="btn-backup-found" title="Export or import your found discoveries code">Backup</button>
             <button class="mini-link" id="btn-reset-found" style="display:none;">Reset</button>
           </span>
-          <span id="results-count">0 / 81</span>
+          <span class="results-wrap">
+            <span id="results-count">0 / 81</span>
+            <button class="mini-link" id="btn-reset-filters" style="display:none;" title="Clear all active filters and search">Reset Filters</button>
+          </span>
         </div>
-        <div class="progress-track"><div id="progress-fill"></div></div>
+        <div class="progress-track" title="Tick mark at 30 discoveries: recruit Domingo at Gordo's Bistro">
+          <div id="progress-fill"></div>
+          <div class="milestone-tick" id="domingo-tick"></div>
+        </div>
+        <div id="domingo-milestone">30 more to recruit Domingo (30)</div>
       </div>
 
       <div id="disc-list"></div>
@@ -1354,6 +1374,16 @@
       document.getElementById('found-count').textContent = `Found: ${done} / ${total}`;
       document.getElementById('progress-fill').style.width = `${Math.round((done / total) * 100)}%`;
       document.getElementById('btn-reset-found').style.display = done > 0 ? 'inline' : 'none';
+      const tick = document.getElementById('domingo-tick');
+      const ms = document.getElementById('domingo-milestone');
+      if (tick && ms) {
+        const reached = done >= 30;
+        tick.classList.toggle('reached', reached);
+        ms.classList.toggle('reached', reached);
+        ms.textContent = reached
+          ? "✓ 30+ reached — Domingo recruitable at Gordo's Bistro"
+          : `${30 - done} more to recruit Domingo (30)`;
+      }
     }
 
     function toggleFound(m) {
@@ -1526,6 +1556,9 @@
         rowElems.set(key, row);
       }
       document.getElementById('results-count').textContent = `Showing ${shown} / ${allDiscoveries.length}`;
+      const hasFilters = activeType !== 'all' || activeAlt !== 'all' || activeVis !== 'all' || activeVer !== 'all' || activeRival !== 'all' || hideFound || searchQuery !== '';
+      const resetFBtn = document.getElementById('btn-reset-filters');
+      if (resetFBtn) resetFBtn.style.display = hasFilters ? 'inline' : 'none';
       if (selectedDisc) updateInfoNav();
     }
 
@@ -1810,6 +1843,67 @@
       closeInfoCard();
       history.replaceState(null, '', window.location.pathname);
     };
+
+    document.getElementById('btn-reset-filters').onclick = () => {
+      activeType = 'all'; activeAlt = 'all'; activeVis = 'all'; activeVer = 'all'; activeRival = 'all';
+      hideFound = false; searchQuery = '';
+      document.getElementById('chk-hide-found').checked = false;
+      searchInput.value = ''; searchClear.style.display = 'none';
+      ['type-bar', 'alt-bar', 'vis-bar', 'ver-bar', 'rival-bar'].forEach(id => {
+        document.querySelectorAll(`#${id} .seg-btn`).forEach((b, i) => b.classList.toggle('active', i === 0));
+      });
+      renderList();
+    };
+
+    // Mobile Swipe-Down Gesture to Dismiss Info Card Bottom Sheet
+    (function setupSheetSwipe() {
+      const card = document.getElementById('info-card');
+      let startY = 0, startTime = 0, dragging = false, currentDy = 0;
+      card.addEventListener('touchstart', (e) => {
+        if (window.innerWidth > 820 || e.touches.length !== 1) return;
+        const onHandle = e.target.closest('.sheet-handle, #info-title');
+        if (!onHandle && card.scrollTop > 2) return;
+        startY = e.touches[0].clientY;
+        startTime = performance.now();
+        dragging = true;
+        currentDy = 0;
+        card.style.transition = 'none';
+      }, { passive: true });
+      card.addEventListener('touchmove', (e) => {
+        if (!dragging || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 0) {
+          currentDy = dy;
+          card.style.transform = `translateY(${dy}px)`;
+          if (e.cancelable) e.preventDefault();
+        } else {
+          dragging = false;
+          card.style.transform = '';
+          card.style.transition = '';
+        }
+      }, { passive: false });
+      const endSwipe = () => {
+        if (!dragging) return;
+        dragging = false;
+        const elapsed = Math.max(1, performance.now() - startTime);
+        const velocity = currentDy / elapsed;
+        card.style.transition = 'transform 0.2s ease';
+        if (currentDy > 72 || (currentDy > 28 && velocity > 0.45)) {
+          card.style.transform = 'translateY(100%)';
+          setTimeout(() => {
+            closeInfoCard();
+            card.style.transform = '';
+            card.style.transition = '';
+            history.replaceState(null, '', window.location.pathname);
+          }, 180);
+        } else {
+          card.style.transform = '';
+          setTimeout(() => { card.style.transition = ''; }, 200);
+        }
+      };
+      card.addEventListener('touchend', endSwipe, { passive: true });
+      card.addEventListener('touchcancel', endSwipe, { passive: true });
+    })();
     document.getElementById('btn-toggle-found').onclick = () => { if (selectedDisc) toggleFound(selectedDisc); };
     document.getElementById('btn-zoom-in-pin').onclick = () => {
       if (selectedDisc) panZoomTo(selectedDisc.x, selectedDisc.z, 10.0, 480);
