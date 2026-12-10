@@ -193,6 +193,7 @@
     .pill-wand { background: rgba(185,103,214,0.2); color: #ebc6f8; border: 1px solid rgba(185,103,214,0.45); }
     .pill-hid { background: rgba(169,155,134,0.16); color: #dfd4c3; border: 1px solid rgba(169,155,134,0.42); }
     .pill-gc { background: rgba(168,120,215,0.22); color: #e2c9f7; border: 1px solid rgba(168,120,215,0.5); }
+    .pill-dom { background: rgba(230,145,56,0.2); color: #fbd29e; border: 1px solid rgba(230,145,56,0.5); }
     .pill-found { background: rgba(95,184,124,0.2); color: #9de5b4; border: 1px solid rgba(95,184,124,0.48); }
     .disc-sky { font-size: 11.5px; color: var(--muted); min-width: 34px; text-align: right; flex-shrink: 0; }
 
@@ -538,6 +539,7 @@
           <label class="chk-inline"><input type="checkbox" id="chk-labels" /> Show Names</label>
           <label class="chk-inline"><input type="checkbox" id="chk-soltis" /> Raise Soltis</label>
           <label class="chk-inline"><input type="checkbox" id="chk-hide-found" /> Hide Found</label>
+          <label class="chk-inline"><input type="checkbox" id="chk-domingo" /> Domingo Only</label>
         </div>
       </div>
 
@@ -1241,6 +1243,7 @@
     let activeVis = 'all';
     let activeVer = 'all';
     let hideFound = false;
+    let domingoOnly = false;
     let searchQuery = '';
 
     function markerKey(m) { return `${m.type}_${m.obj_id}_${m.tile}`; }
@@ -1290,6 +1293,7 @@
 
     function matchesFilters(m) {
       if (hideFound && foundSet.has(markerKey(m))) return false;
+      if (domingoOnly && !getTag(m).domingo_can_find) return false;
       if (activeType !== 'all' && m.type !== activeType) return false;
       if (activeAlt !== 'all' && getSkyBand(m) !== activeAlt) return false;
       const hid = isHiddenDiscovery(m);
@@ -1450,6 +1454,7 @@
         const isWand = m.type === 'wandering';
         const isHid = isHiddenDiscovery(m);
         const isLeg = isLegendsExclusive(m);
+        const isDom = Boolean(tag.domingo_can_find);
         const isF = foundSet.has(key);
         const sky = getSkyBand(m);
         const skyTxt = sky === 'upper' ? 'Upper' : sky === 'lower' ? 'Lower' : 'Mid';
@@ -1464,6 +1469,7 @@
             <span class="disc-name">${tag.name || 'Unnamed'}</span>
           </span>
           <span class="disc-badges">
+            ${isDom ? '<span class="pill pill-dom" title="Domingo can find this discovery">Domingo</span>' : ''}
             ${isWand ? '<span class="pill pill-wand">Wandering</span>' : ''}
             ${isHid ? '<span class="pill pill-hid">Hidden</span>' : ''}
             ${isLeg ? '<span class="pill pill-gc">Legends</span>' : ''}
@@ -1583,6 +1589,9 @@
       if (isHiddenDiscovery(m)) {
         chips.push(`<span class="pill pill-hid" style="font-size:12px;padding:3px 8px;" title="Invisible in-game until discovered using your compass">Hidden Until Discovered</span>`);
       }
+      if (tag.domingo_can_find) {
+        chips.push(`<span class="pill pill-dom" style="font-size:12px;padding:3px 8px;" title="Domingo can beat you to this discovery if you advance the story before reporting it">Domingo Can Find</span>`);
+      }
       if (isLegendsExclusive(m)) {
         chips.push(`<span class="pill pill-gc" style="font-size:12px;padding:3px 8px;">Legends Exclusive</span>`);
       }
@@ -1683,6 +1692,7 @@
     document.getElementById('chk-labels').onchange = (e) => { document.body.classList.toggle('show-labels', e.target.checked); };
     document.getElementById('chk-soltis').onchange = (e) => { setSoltisRaised(e.target.checked); };
     document.getElementById('chk-hide-found').onchange = (e) => { hideFound = e.target.checked; renderList(); };
+    document.getElementById('chk-domingo').onchange = (e) => { domingoOnly = e.target.checked; renderList(); };
 
     document.getElementById('btn-prev-disc').onclick = () => stepDiscovery(-1);
     document.getElementById('btn-next-disc').onclick = () => stepDiscovery(1);
