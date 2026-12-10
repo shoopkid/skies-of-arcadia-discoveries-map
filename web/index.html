@@ -132,12 +132,33 @@
     }
     #search-clear:hover { color: var(--brass-bright); }
 
-    /* Filters Panel */
+    /* Filters Toggle Bar & Panel */
+    #btn-toggle-filters {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; background: rgba(14, 20, 27, 0.72);
+      border: none; border-bottom: 1px solid var(--brass-faint);
+      color: var(--brass-bright); font-family: var(--sans);
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+      cursor: pointer; flex-shrink: 0; min-height: 36px;
+    }
+    #btn-toggle-filters:hover { background: var(--hull-hover); }
+    .ft-left { display: inline-flex; align-items: center; gap: 7px; }
+    .ft-badge {
+      display: none; font-size: 10.5px; font-weight: 700; text-transform: none; letter-spacing: 0;
+      padding: 1px 6px; border-radius: 10px;
+      background: rgba(207, 167, 90, 0.24); color: var(--brass-bright);
+      border: 1px solid var(--brass-dim);
+    }
+    .ft-chevron { font-size: 12px; transition: transform 0.16s ease; color: var(--muted); }
+    #btn-toggle-filters.collapsed .ft-chevron { transform: rotate(-90deg); }
+
     .sb-filters {
-      padding: 11px 16px 10px; border-bottom: 1px solid var(--brass-dim);
+      padding: 10px 16px 10px; border-bottom: 1px solid var(--brass-dim);
       display: flex; flex-direction: column; gap: 9px; flex-shrink: 0;
       background: rgba(14, 20, 27, 0.6);
+      max-height: 50vh; overflow-y: auto;
     }
+    .sb-filters.collapsed { display: none; }
     .filter-row { display: flex; flex-direction: column; gap: 4px; }
     .sec-label {
       font-size: 11px; font-weight: 700; text-transform: uppercase;
@@ -582,7 +603,34 @@
         </div>
       </div>
 
-      <div class="sb-filters">
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span class="progress-stats">
+            <span id="found-count">Found: 0 / 81</span>
+            <button class="mini-link" id="btn-backup-found" title="Export or import your found discoveries code">Backup</button>
+            <button class="mini-link" id="btn-reset-found" style="display:none;">Reset</button>
+          </span>
+          <span class="results-wrap">
+            <span id="results-count">0 / 81</span>
+            <button class="mini-link" id="btn-reset-filters" style="display:none;" title="Clear all active filters and search">Reset Filters</button>
+          </span>
+        </div>
+        <div class="progress-track" title="Tick mark at 30 discoveries: recruit Domingo at Gordo's Bistro">
+          <div id="progress-fill"></div>
+          <div class="milestone-tick" id="domingo-tick"></div>
+        </div>
+        <div id="domingo-milestone">30 more to recruit Domingo (30)</div>
+      </div>
+
+      <button id="btn-toggle-filters" aria-expanded="true" aria-controls="sb-filters-panel">
+        <span class="ft-left">
+          <span>Filters &amp; Map Options</span>
+          <span class="ft-badge" id="filters-active-badge"></span>
+        </span>
+        <span class="ft-chevron">▾</span>
+      </button>
+
+      <div class="sb-filters" id="sb-filters-panel">
         <div class="filter-row">
           <div class="sec-label"><span>Discovery Type</span></div>
           <div class="seg-bar seg-3" id="type-bar">
@@ -634,25 +682,6 @@
           <label class="chk-inline"><input type="checkbox" id="chk-soltis" /> Raise Soltis</label>
           <label class="chk-inline"><input type="checkbox" id="chk-hide-found" /> Hide Found</label>
         </div>
-      </div>
-
-      <div class="progress-wrap">
-        <div class="progress-top">
-          <span class="progress-stats">
-            <span id="found-count">Found: 0 / 81</span>
-            <button class="mini-link" id="btn-backup-found" title="Export or import your found discoveries code">Backup</button>
-            <button class="mini-link" id="btn-reset-found" style="display:none;">Reset</button>
-          </span>
-          <span class="results-wrap">
-            <span id="results-count">0 / 81</span>
-            <button class="mini-link" id="btn-reset-filters" style="display:none;" title="Clear all active filters and search">Reset Filters</button>
-          </span>
-        </div>
-        <div class="progress-track" title="Tick mark at 30 discoveries: recruit Domingo at Gordo's Bistro">
-          <div id="progress-fill"></div>
-          <div class="milestone-tick" id="domingo-tick"></div>
-        </div>
-        <div id="domingo-milestone">30 more to recruit Domingo (30)</div>
       </div>
 
       <div id="disc-list"></div>
@@ -1606,9 +1635,21 @@
         rowElems.set(key, row);
       }
       document.getElementById('results-count').textContent = `Showing ${shown} / ${allDiscoveries.length}`;
-      const hasFilters = activeType !== 'all' || activeAlt !== 'all' || activeVis !== 'all' || activeVer !== 'all' || activeRival !== 'all' || hideFound || searchQuery !== '';
+      const activeFilterCount =
+        (activeType !== 'all' ? 1 : 0) +
+        (activeAlt !== 'all' ? 1 : 0) +
+        (activeVis !== 'all' ? 1 : 0) +
+        (activeVer !== 'all' ? 1 : 0) +
+        (activeRival !== 'all' ? 1 : 0) +
+        (hideFound ? 1 : 0);
+      const hasFilters = activeFilterCount > 0 || searchQuery !== '';
       const resetFBtn = document.getElementById('btn-reset-filters');
       if (resetFBtn) resetFBtn.style.display = hasFilters ? 'inline' : 'none';
+      const ftBadge = document.getElementById('filters-active-badge');
+      if (ftBadge) {
+        ftBadge.textContent = `${activeFilterCount} active`;
+        ftBadge.style.display = activeFilterCount > 0 ? 'inline-block' : 'none';
+      }
       if (selectedDisc) updateInfoNav();
     }
 
@@ -1804,6 +1845,16 @@
     };
     document.getElementById('sb-close-mobile').onclick = () => sidebarEl.classList.add('collapsed');
     document.getElementById('mobile-backdrop').onclick = () => sidebarEl.classList.add('collapsed');
+
+    const filtersToggleBtn = document.getElementById('btn-toggle-filters');
+    const filtersPanel = document.getElementById('sb-filters-panel');
+    function setFiltersCollapsed(collapsed) {
+      filtersToggleBtn.classList.toggle('collapsed', collapsed);
+      filtersPanel.classList.toggle('collapsed', collapsed);
+      filtersToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    }
+    filtersToggleBtn.onclick = () => setFiltersCollapsed(!filtersPanel.classList.contains('collapsed'));
+    if (window.innerWidth <= 820) setFiltersCollapsed(true);
 
     const searchInput = document.getElementById('search-input');
     const searchClear = document.getElementById('search-clear');
