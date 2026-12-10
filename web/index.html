@@ -194,6 +194,7 @@
     .pill-hid { background: rgba(169,155,134,0.16); color: #dfd4c3; border: 1px solid rgba(169,155,134,0.42); }
     .pill-gc { background: rgba(168,120,215,0.22); color: #e2c9f7; border: 1px solid rgba(168,120,215,0.5); }
     .pill-dom { background: rgba(230,145,56,0.2); color: #fbd29e; border: 1px solid rgba(230,145,56,0.5); }
+    .pill-oth { background: rgba(96,168,214,0.2); color: #bfe4fb; border: 1px solid rgba(96,168,214,0.5); }
     .pill-found { background: rgba(95,184,124,0.2); color: #9de5b4; border: 1px solid rgba(95,184,124,0.48); }
     .disc-sky { font-size: 11.5px; color: var(--muted); min-width: 34px; text-align: right; flex-shrink: 0; }
 
@@ -339,6 +340,29 @@
     #info-sell .sell-lbl { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; }
     #info-sell .sell-val { color: var(--brass-bright); font-weight: 700; font-size: 14px; }
     #info-sell .sell-val-late { color: var(--ivory); font-weight: 600; font-size: 13px; }
+    #info-deadline {
+      display: none; flex-direction: column; gap: 6px;
+      font-size: 13px; padding: 8px 11px; margin-bottom: 10px; border-radius: 3px;
+      background: var(--hull-deep); border: 1px solid var(--brass-faint);
+    }
+    .deadline-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .deadline-lbl { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .deadline-tier { color: var(--ivory); font-weight: 700; font-size: 13px; }
+    .deadline-spoiler { border-top: 1px solid var(--brass-faint); padding-top: 6px; }
+    .deadline-spoiler summary {
+      cursor: pointer; font-size: 12px; font-weight: 600; color: var(--brass-bright);
+      list-style: none; display: flex; align-items: center; gap: 5px; user-select: none;
+    }
+    .deadline-spoiler summary::-webkit-details-marker { display: none; }
+    .deadline-spoiler summary::before { content: '▸'; font-size: 11px; transition: transform 0.15s ease; }
+    .deadline-spoiler[open] summary::before { transform: rotate(90deg); }
+    .deadline-story {
+      margin-top: 6px; font-size: 12.5px; line-height: 1.48; color: #e2d8c5;
+      padding: 6px 8px; border-radius: 3px; background: rgba(207, 167, 90, 0.08);
+    }
+    .deadline-tip {
+      margin-top: 5px; font-size: 11.5px; line-height: 1.4; color: #fbd29e;
+    }
     #info-notes {
       font-size: 13px; line-height: 1.5; color: #e2d8c5;
       background: var(--hull-deep); border-left: 2px solid var(--brass);
@@ -533,13 +557,21 @@
           </div>
         </div>
 
+        <div class="filter-row">
+          <div class="sec-label"><span>Can Be Found By</span></div>
+          <div class="seg-bar seg-3" id="rival-bar">
+            <button class="seg-btn active" data-rival="all">All</button>
+            <button class="seg-btn" data-rival="domingo">Domingo</button>
+            <button class="seg-btn" data-rival="others">Others</button>
+          </div>
+        </div>
+
         <div class="map-toggles">
           <label class="chk-inline"><input type="checkbox" id="chk-all-paths" /> Wandering Paths</label>
           <label class="chk-inline"><input type="checkbox" id="chk-towns" /> Show Towns &amp; Dungeons</label>
           <label class="chk-inline"><input type="checkbox" id="chk-labels" /> Show Names</label>
           <label class="chk-inline"><input type="checkbox" id="chk-soltis" /> Raise Soltis</label>
           <label class="chk-inline"><input type="checkbox" id="chk-hide-found" /> Hide Found</label>
-          <label class="chk-inline"><input type="checkbox" id="chk-domingo" /> Domingo Only</label>
         </div>
       </div>
 
@@ -577,8 +609,16 @@
         <div id="info-art-wrap"><img id="info-art" alt="Discovery artwork" /></div>
         <div id="info-desc"></div>
         <div id="info-sell">
-          <div class="sell-row"><span class="sell-lbl">First Finder</span><span class="sell-val" id="info-sell-val"></span></div>
+          <div class="sell-row"><span class="sell-lbl" id="info-sell-lbl">First Finder</span><span class="sell-val" id="info-sell-val"></span></div>
           <div class="sell-row" id="info-sell-late-row"><span class="sell-lbl">Late Report</span><span class="sell-val-late" id="info-sell-late-val"></span></div>
+        </div>
+        <div id="info-deadline">
+          <div class="deadline-row"><span class="deadline-lbl">First-Find Deadline</span><span class="deadline-tier" id="info-deadline-tier"></span></div>
+          <details class="deadline-spoiler" id="info-deadline-details">
+            <summary>Show exact story deadline (Spoiler)</summary>
+            <div class="deadline-story" id="info-deadline-story"></div>
+            <div class="deadline-tip" id="info-deadline-tip"></div>
+          </details>
         </div>
         <div id="info-notes"></div>
         <div class="info-actions">
@@ -1242,8 +1282,8 @@
     let activeAlt = 'all';
     let activeVis = 'all';
     let activeVer = 'all';
+    let activeRival = 'all';
     let hideFound = false;
-    let domingoOnly = false;
     let searchQuery = '';
 
     function markerKey(m) { return `${m.type}_${m.obj_id}_${m.tile}`; }
@@ -1293,7 +1333,7 @@
 
     function matchesFilters(m) {
       if (hideFound && foundSet.has(markerKey(m))) return false;
-      if (domingoOnly && !getTag(m).domingo_can_find) return false;
+      if (activeRival !== 'all' && getTag(m).found_by !== activeRival) return false;
       if (activeType !== 'all' && m.type !== activeType) return false;
       if (activeAlt !== 'all' && getSkyBand(m) !== activeAlt) return false;
       const hid = isHiddenDiscovery(m);
@@ -1454,7 +1494,7 @@
         const isWand = m.type === 'wandering';
         const isHid = isHiddenDiscovery(m);
         const isLeg = isLegendsExclusive(m);
-        const isDom = Boolean(tag.domingo_can_find);
+        const foundBy = tag.found_by || '';
         const isF = foundSet.has(key);
         const sky = getSkyBand(m);
         const skyTxt = sky === 'upper' ? 'Upper' : sky === 'lower' ? 'Lower' : 'Mid';
@@ -1469,7 +1509,8 @@
             <span class="disc-name">${tag.name || 'Unnamed'}</span>
           </span>
           <span class="disc-badges">
-            ${isDom ? '<span class="pill pill-dom" title="Domingo can find this discovery">Domingo</span>' : ''}
+            ${foundBy === 'domingo' ? '<span class="pill pill-dom" title="Can be found by Domingo">Domingo</span>' : ''}
+            ${foundBy === 'others' ? '<span class="pill pill-oth" title="Can be found by other sailors">Others</span>' : ''}
             ${isWand ? '<span class="pill pill-wand">Wandering</span>' : ''}
             ${isHid ? '<span class="pill pill-hid">Hidden</span>' : ''}
             ${isLeg ? '<span class="pill pill-gc">Legends</span>' : ''}
@@ -1589,8 +1630,10 @@
       if (isHiddenDiscovery(m)) {
         chips.push(`<span class="pill pill-hid" style="font-size:12px;padding:3px 8px;" title="Invisible in-game until discovered using your compass">Hidden Until Discovered</span>`);
       }
-      if (tag.domingo_can_find) {
-        chips.push(`<span class="pill pill-dom" style="font-size:12px;padding:3px 8px;" title="Domingo can beat you to this discovery if you advance the story before reporting it">Domingo Can Find</span>`);
+      if (tag.found_by === 'domingo') {
+        chips.push(`<span class="pill pill-dom" style="font-size:12px;padding:3px 8px;" title="Domingo can beat you to this discovery if you advance the story before finding it">Found by Domingo</span>`);
+      } else if (tag.found_by === 'others') {
+        chips.push(`<span class="pill pill-oth" style="font-size:12px;padding:3px 8px;" title="Other sailors can beat you to this discovery if you advance the story before reporting it">Found by Others</span>`);
       }
       if (isLegendsExclusive(m)) {
         chips.push(`<span class="pill pill-gc" style="font-size:12px;padding:3px 8px;">Legends Exclusive</span>`);
@@ -1618,16 +1661,37 @@
       const sellEl = document.getElementById('info-sell');
       if (tag.sells_for) {
         document.getElementById('info-sell-val').textContent = tag.sells_for;
+        const sellLbl = document.getElementById('info-sell-lbl');
         const lateRow = document.getElementById('info-sell-late-row');
         if (tag.sells_for_late) {
+          sellLbl.textContent = 'First Finder';
           document.getElementById('info-sell-late-val').textContent = tag.sells_for_late;
           lateRow.style.display = 'flex';
         } else {
+          sellLbl.textContent = 'Sells For';
           lateRow.style.display = 'none';
         }
         sellEl.style.display = 'flex';
       } else {
         sellEl.style.display = 'none';
+      }
+
+      const deadlineEl = document.getElementById('info-deadline');
+      const deadlineDetails = document.getElementById('info-deadline-details');
+      deadlineDetails.open = false;
+      if (tag.deadline_tier) {
+        document.getElementById('info-deadline-tier').textContent = tag.deadline_tier;
+        document.getElementById('info-deadline-story').textContent = tag.deadline_story || '';
+        const tipEl = document.getElementById('info-deadline-tip');
+        if (tag.found_by === 'domingo') {
+          tipEl.textContent = 'Tip: Recruiting Domingo at 30 discoveries permanently stops him from claiming remaining discoveries.';
+          tipEl.style.display = 'block';
+        } else {
+          tipEl.style.display = 'none';
+        }
+        deadlineEl.style.display = 'flex';
+      } else {
+        deadlineEl.style.display = 'none';
       }
 
       const notes = cleanNotesText(m);
@@ -1686,13 +1750,13 @@
     bindSeg('alt-bar',  'alt',  v => { activeAlt = v; });
     bindSeg('vis-bar',  'vis',  v => { activeVis = v; });
     bindSeg('ver-bar',  'ver',  v => { activeVer = v; });
+    bindSeg('rival-bar','rival',v => { activeRival = v; });
 
     document.getElementById('chk-all-paths').onchange = (e) => { allPathsGroup.visible = e.target.checked; };
     document.getElementById('chk-towns').onchange = (e) => { document.body.classList.toggle('show-towns', e.target.checked); };
     document.getElementById('chk-labels').onchange = (e) => { document.body.classList.toggle('show-labels', e.target.checked); };
     document.getElementById('chk-soltis').onchange = (e) => { setSoltisRaised(e.target.checked); };
     document.getElementById('chk-hide-found').onchange = (e) => { hideFound = e.target.checked; renderList(); };
-    document.getElementById('chk-domingo').onchange = (e) => { domingoOnly = e.target.checked; renderList(); };
 
     document.getElementById('btn-prev-disc').onclick = () => stepDiscovery(-1);
     document.getElementById('btn-next-disc').onclick = () => stepDiscovery(1);
