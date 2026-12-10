@@ -283,7 +283,6 @@
       background: url('data/map-label.png') center / 100% 100% no-repeat;
       color: #000000; padding: 4px 16px 5px 18px;
       font-size: 12.5px; font-weight: 700; white-space: nowrap;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
       opacity: 0.92; pointer-events: none;
     }
 
@@ -299,8 +298,7 @@
       width: var(--pin-w); height: var(--pin-h);
       display: flex; align-items: center; justify-content: center;
       pointer-events: auto; cursor: pointer;
-      transition: transform 0.13s ease, filter 0.13s ease, opacity 0.15s ease;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+      transition: transform 0.13s ease, opacity 0.15s ease;
     }
     /* Generous invisible touch hit area without visually enlarging the pin */
     .map-pin::after {
