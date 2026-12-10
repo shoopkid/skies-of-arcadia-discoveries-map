@@ -618,7 +618,7 @@
         </div>
 
         <div class="filter-row">
-          <div class="sec-label"><span>Can Be Found By</span></div>
+          <div class="sec-label"><span>Findable By</span></div>
           <div class="seg-bar seg-3" id="rival-bar">
             <button class="seg-btn active" data-rival="all">All</button>
             <button class="seg-btn" data-rival="domingo">Domingo</button>
@@ -1586,8 +1586,8 @@
             <span class="disc-name">${tag.name || 'Unnamed'}</span>
           </span>
           <span class="disc-badges">
-            ${foundBy === 'domingo' ? '<span class="pill pill-dom" title="Can be found by Domingo">Domingo</span>' : ''}
-            ${foundBy === 'others' ? '<span class="pill pill-oth" title="Can be found by other sailors">Others</span>' : ''}
+            ${foundBy === 'domingo' ? '<span class="pill pill-dom" title="Findable by Domingo">Domingo</span>' : ''}
+            ${foundBy === 'others' ? '<span class="pill pill-oth" title="Findable by other sailors">Others</span>' : ''}
             ${isWand ? '<span class="pill pill-wand">Wandering</span>' : ''}
             ${isHid ? '<span class="pill pill-hid">Hidden</span>' : ''}
             ${isLeg ? '<span class="pill pill-gc">Legends</span>' : ''}
@@ -1711,9 +1711,9 @@
         chips.push(`<span class="pill pill-hid" style="font-size:12px;padding:3px 8px;" title="Invisible in-game until discovered using your compass">Hidden Until Discovered</span>`);
       }
       if (tag.found_by === 'domingo') {
-        chips.push(`<span class="pill pill-dom" style="font-size:12px;padding:3px 8px;" title="Domingo can beat you to this discovery if you advance the story before finding it">Found by Domingo</span>`);
+        chips.push(`<span class="pill pill-dom" style="font-size:12px;padding:3px 8px;" title="Domingo can beat you to this discovery if you advance the story before finding it">Findable by Domingo</span>`);
       } else if (tag.found_by === 'others') {
-        chips.push(`<span class="pill pill-oth" style="font-size:12px;padding:3px 8px;" title="Other sailors can beat you to this discovery if you advance the story before reporting it">Found by Others</span>`);
+        chips.push(`<span class="pill pill-oth" style="font-size:12px;padding:3px 8px;" title="Other sailors can beat you to this discovery if you advance the story before reporting it">Findable by Others</span>`);
       }
       if (isLegendsExclusive(m)) {
         chips.push(`<span class="pill pill-gc" style="font-size:12px;padding:3px 8px;">Legends Exclusive</span>`);
