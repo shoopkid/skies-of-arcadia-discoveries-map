@@ -273,17 +273,6 @@
     body.show-labels .pin-lbl { display: block; }
     .map-pin:hover .pin-lbl, .map-pin.selected .pin-lbl { display: block; }
 
-    /* Hover Tooltip (Desktop) */
-    #pin-tooltip {
-      position: fixed; z-index: 45; pointer-events: none; display: none;
-      background: rgba(18, 25, 34, 0.96); border: 1px solid var(--brass);
-      border-radius: 3px; padding: 6px 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-      font-size: 12.5px; color: var(--ivory); white-space: nowrap;
-    }
-    #pin-tooltip .tt-title { font-weight: 700; color: var(--brass-bright); }
-    #pin-tooltip .tt-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
     /* Sidebar Toggle Button */
     #toggle-sidebar {
       position: absolute; top: 12px; left: 12px; z-index: 25;
@@ -619,11 +608,6 @@
     </main>
   </div>
 
-  <div id="pin-tooltip">
-    <div class="tt-title"></div>
-    <div class="tt-meta"></div>
-  </div>
-
   <!-- Backup / Restore Progress Modal -->
   <div id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
     <div class="modal-card">
@@ -652,7 +636,6 @@
     const wrap = document.getElementById('canvas-wrap');
     const townsLayer = document.getElementById('towns-layer');
     const pinsLayer = document.getElementById('pins-layer');
-    const tooltip = document.getElementById('pin-tooltip');
     const sidebarEl = document.getElementById('sidebar');
 
     // Start sidebar collapsed on mobile/narrow viewports for immediate full-screen map
@@ -1431,39 +1414,19 @@
         pin.className = `map-pin ${isWand ? 'wandering' : 'static'}${isHid ? ' hidden-disc' : ''}${foundSet.has(key) ? ' found' : ''}`;
         pin.innerHTML = `<svg class="pin-svg" viewBox="0 0 28 36" aria-hidden="true"><path class="pin-shape" d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14C1.5 22.8 14 34.5 14 34.5C14 34.5 26.5 22.8 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z"/></svg><span class="pin-num">${jNum !== null ? jNum : '•'}</span><span class="pin-lbl">${tag.name || 'Discovery'}</span>`;
         pin.onclick = (e) => { e.stopPropagation(); selectDiscovery(m, true); };
-        pin.onmouseenter = (e) => {
-          if (e.pointerType === 'touch') return;
+        pin.onmouseenter = () => {
           const r = rowElems.get(key);
           if (r) r.style.background = 'rgba(207, 167, 90, 0.16)';
-          tooltip.querySelector('.tt-title').textContent = `${jNum !== null ? `#${jNum} · ` : ''}${tag.name || 'Discovery'}`;
-          const metaParts = [isWand ? 'Wandering' : 'Static', skyLabel];
-          if (isHid) metaParts.push('Hidden Until Discovered');
-          if (isLegendsExclusive(m)) metaParts.push('Legends Only');
-          if (foundSet.has(key)) metaParts.push('Found');
-          tooltip.querySelector('.tt-meta').textContent = metaParts.join(' · ');
-          tooltip.style.display = 'block';
-          positionTooltip(e.clientX, e.clientY);
         };
-        pin.onmousemove = (e) => positionTooltip(e.clientX, e.clientY);
         pin.onmouseleave = () => {
           const r = rowElems.get(key);
           if (r) r.style.background = '';
-          tooltip.style.display = 'none';
         };
         pinsLayer.appendChild(pin);
         pinElems.set(key, { el: pin, pos: new THREE.Vector3(m.x, 0, m.z), marker: m });
       }
       updateProgressBar();
       renderList();
-    }
-
-    function positionTooltip(cx, cy) {
-      const pad = 14;
-      let tx = cx + pad, ty = cy - 12;
-      const tw = tooltip.offsetWidth || 180;
-      if (tx + tw > window.innerWidth - 10) tx = cx - tw - pad;
-      tooltip.style.left = `${tx}px`;
-      tooltip.style.top = `${Math.max(10, ty)}px`;
     }
 
     function renderList() {
